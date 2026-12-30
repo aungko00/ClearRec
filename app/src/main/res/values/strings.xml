@@ -25,6 +25,7 @@
     <string name="studio_preset_game">Game 60</string>
     <string name="studio_preset_ultra">Ultra</string>
     <string name="studio_preset_compact">Compact</string>
+    <string name="studio_preset_eco">480p Eco</string>
     <string name="studio_quick_controls">Quick Controls</string>
     <string name="studio_audio">Audio</string>
     <string name="studio_floating">Floating</string>
@@ -143,6 +144,9 @@
     <string name="perm_microphone">Microphone</string>
     <string name="perm_camera">Camera (Facecam)</string>
     <string name="perm_notifications">Notifications</string>
+    <string name="perm_audio_routing">Audio routing &amp; headset mic</string>
+    <string name="perm_battery_unrestricted">Keep running in background (Battery)</string>
+    <string name="perm_open_app_info">App Info</string>
     <string name="perm_granted">Granted</string>
     <string name="perm_missing">Needed</string>
     <string name="perm_enable">Enable</string>

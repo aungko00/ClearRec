@@ -489,6 +489,11 @@ fun RecordScreen(
                     onClick = { onPresetSelected(QualityPreset.ULTRA) }
                 )
                 PresetChip(
+                    label = stringResource(R.string.studio_preset_eco),
+                    selected = config.resolution == QualityPreset.ECO_480.resolution,
+                    onClick = { onPresetSelected(QualityPreset.ECO_480) }
+                )
+                PresetChip(
                     label = stringResource(R.string.studio_preset_compact),
                     selected = config.resolution == QualityPreset.COMPACT.resolution && config.fps == QualityPreset.COMPACT.fps,
                     onClick = { onPresetSelected(QualityPreset.COMPACT) }

@@ -23,6 +23,7 @@
     <string name="studio_preset_game">ဂိမ်း 60</string>
     <string name="studio_preset_ultra">အဆင့်မြင့်</string>
     <string name="studio_preset_compact">ကျစ်လျစ်</string>
+    <string name="studio_preset_eco">480p ပေါ့</string>
     <string name="studio_quick_controls">အမြန်ထိန်းချုပ်မှု</string>
     <string name="studio_audio">အသံ</string>
     <string name="studio_floating">ဘောလုံး</string>
@@ -136,6 +137,9 @@
     <string name="perm_microphone">မိုက်ခရိုဖုန်း</string>
     <string name="perm_camera">ကင်မရာ (Facecam)</string>
     <string name="perm_notifications">အသိပေးချက်</string>
+    <string name="perm_audio_routing">အသံလမ်းကြောင်းနှင့် နားကြပ်မိုက်</string>
+    <string name="perm_battery_unrestricted">နောက်ကွယ်မှ မပိတ်စေရန် (Battery)</string>
+    <string name="perm_open_app_info">App ဆက်တင်</string>
     <string name="perm_granted">ခွင့်ပြုပြီး</string>
     <string name="perm_missing">လိုအပ်သည်</string>
     <string name="perm_enable">ဖွင့်ရန်</string>

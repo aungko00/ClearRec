@@ -23,9 +23,20 @@ enum class FacecamShape {
 }
 
 enum class ResolutionOption(val shortSide: Int, val label: String) {
+    P480(480, "480p"),
     P720(720, "720p"),
     P1080(1080, "1080p"),
     P1440(1440, "1440p")
+}
+
+enum class PhoneTierBadge(val label: String) {
+    LOW_RECOMMENDED("RECOMMENDED · LOW"),
+    MID_RECOMMENDED("RECOMMENDED · MID"),
+    HIGH_PRO("PRO · HIGH"),
+    BALANCED("BALANCED"),
+    FAST("ULTRA LIGHT"),
+    BATTERY_SAVER("BATTERY SAVER"),
+    PRO_QUALITY("HIGH QUALITY")
 }
 
 enum class QualityPreset(
@@ -33,10 +44,11 @@ enum class QualityPreset(
     val fps: Int,
     val bitrateMbps: Int
 ) {
+    ECO_480(ResolutionOption.P480, 24, 2),
+    COMPACT(ResolutionOption.P720, 30, 4),
     STANDARD(ResolutionOption.P1080, 30, 8),
     GAME_60(ResolutionOption.P1080, 60, 14),
-    ULTRA(ResolutionOption.P1440, 60, 20),
-    COMPACT(ResolutionOption.P720, 30, 4)
+    ULTRA(ResolutionOption.P1440, 60, 20)
 }
 
 enum class MediaKind {
