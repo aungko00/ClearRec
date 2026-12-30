@@ -1,0 +1,351 @@
+package com.example.viewmodel
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.ClearRecApp
+import com.example.data.AudioSourceMode
+import com.example.data.FacecamShape
+import com.example.data.MediaItem
+import com.example.data.MediaKind
+import com.example.data.OrientationMode
+import com.example.data.QualityPreset
+import com.example.data.RecordingConfig
+import com.example.data.RecordingSessionState
+import com.example.data.ResolutionOption
+import com.example.data.SortOrder
+import com.example.data.ToolJobState
+import com.example.data.ToolType
+import com.example.service.RecordingService
+import com.example.service.RecordingStateHolder
+import com.example.ui.theme.ThemeMode
+import com.example.util.LocaleHelper
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class ClearRecViewModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as ClearRecApp
+    private val settingsStore = app.settingsDataStore
+    private val mediaStoreRepo = app.mediaStoreRepository
+    private val metaRepo = app.metadataRepository
+    val mediaProcessor = app.mediaProcessor
+
+    val config: StateFlow<RecordingConfig> = settingsStore.configFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, RecordingConfig())
+
+    val sessionState: StateFlow<RecordingSessionState> = RecordingStateHolder.sessionState
+
+    private val _rawMedia = MutableStateFlow<List<MediaItem>>(emptyList())
+    private val _storageFreeBytes = MutableStateFlow(mediaStoreRepo.getAvailableStorageBytes())
+    val storageFreeBytes: StateFlow<Long> = _storageFreeBytes.asStateFlow()
+
+    val allMedia: StateFlow<List<MediaItem>> = combine(
+        _rawMedia,
+        metaRepo.metadataFlow
+    ) { items, metaList ->
+        val metaMap = metaList.associateBy { it.uriString }
+        items.map { item ->
+            val meta = metaMap[item.uri.toString()]
+            item.copy(
+                isFavorite = meta?.isFavorite ?: false,
+                trashedAtMs = meta?.trashedAtMs
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _libraryFilter = MutableStateFlow(MediaKind.VIDEO)
+    val libraryFilter: StateFlow<MediaKind> = _libraryFilter.asStateFlow()
+
+    private val _showTrash = MutableStateFlow(false)
+    val showTrash: StateFlow<Boolean> = _showTrash.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _sortOrder = MutableStateFlow(SortOrder.NEWEST)
+    val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
+
+    private val _isGridView = MutableStateFlow(false)
+    val isGridView: StateFlow<Boolean> = _isGridView.asStateFlow()
+
+    private val _toolJob = MutableStateFlow(ToolJobState())
+    val toolJob: StateFlow<ToolJobState> = _toolJob.asStateFlow()
+    private var activeToolCoroutine: Job? = null
+    private var countdownJob: Job? = null
+
+    init {
+        refreshMedia()
+        viewModelScope.launch {
+            RecordingStateHolder.mediaRefreshSignal.collect {
+                if (it > 0L) refreshMedia()
+            }
+        }
+    }
+
+    fun refreshMedia() {
+        viewModelScope.launch {
+            _storageFreeBytes.value = mediaStoreRepo.getAvailableStorageBytes()
+            _rawMedia.value = mediaStoreRepo.loadAppMedia()
+        }
+    }
+
+    fun setLibraryFilter(kind: MediaKind) {
+        _showTrash.value = false
+        _libraryFilter.value = kind
+    }
+
+    fun openTrash() {
+        _showTrash.value = true
+    }
+
+    fun setSearchQuery(q: String) {
+        _searchQuery.value = q
+    }
+
+    fun setSortOrder(order: SortOrder) {
+        _sortOrder.value = order
+    }
+
+    fun toggleGridView() {
+        _isGridView.value = !_isGridView.value
+    }
+
+    // Settings mutators
+    fun applyPreset(preset: QualityPreset) = updateConfig {
+        it.copy(resolution = preset.resolution, fps = preset.fps, bitrateMbps = preset.bitrateMbps)
+    }
+
+    fun setResolution(res: ResolutionOption) = updateConfig { it.copy(resolution = res) }
+    fun setFps(fps: Int) = updateConfig { it.copy(fps = fps) }
+    fun setBitrate(mbps: Int) = updateConfig { it.copy(bitrateMbps = mbps) }
+    fun setUseHevc(enabled: Boolean) = updateConfig { it.copy(useHevc = enabled) }
+    fun setOrientation(mode: OrientationMode) = updateConfig { it.copy(orientation = mode) }
+    fun setAudioSource(mode: AudioSourceMode) = updateConfig { it.copy(audioSource = mode) }
+    fun setAudioBitrate(kbps: Int) = updateConfig { it.copy(audioBitrateKbps = kbps) }
+    fun setCountdown(sec: Int) = updateConfig { it.copy(countdownSec = sec) }
+    fun setFloatingEnabled(enabled: Boolean) = updateConfig { it.copy(floatingEnabled = enabled) }
+    fun setHideFloating(enabled: Boolean) = updateConfig { it.copy(hideFloatingWhileRecording = enabled) }
+    fun setFloatingOpacity(value: Float) = updateConfig { it.copy(floatingOpacity = value.coerceIn(0.35f, 1f)) }
+    fun setFacecamEnabled(enabled: Boolean) = updateConfig { it.copy(facecamEnabled = enabled) }
+    fun setFacecamShape(shape: FacecamShape) = updateConfig { it.copy(facecamShape = shape) }
+    fun setBrushEnabled(enabled: Boolean) = updateConfig { it.copy(brushEnabled = enabled) }
+    fun setShakeToStop(enabled: Boolean) = updateConfig { it.copy(shakeToStop = enabled) }
+    fun setStopOnScreenOff(enabled: Boolean) = updateConfig { it.copy(stopOnScreenOff = enabled) }
+    fun setWatermarkEnabled(enabled: Boolean) = updateConfig { it.copy(watermarkEnabled = enabled) }
+    fun setWatermarkText(text: String) = updateConfig { it.copy(watermarkText = text.take(24)) }
+    fun setFilePrefix(prefix: String) = updateConfig { it.copy(filePrefix = prefix.filter { c -> c.isLetterOrDigit() || c == '_' || c == '-' }.take(20).ifBlank { "ClearRec" }) }
+    fun setThemeMode(mode: ThemeMode) = updateConfig { it.copy(themeMode = mode) }
+
+    fun setLanguageTag(tag: String) {
+        updateConfig { it.copy(languageTag = tag) }
+        LocaleHelper.applySystemLocaleIfSupported(app, tag)
+    }
+
+    private fun updateConfig(transform: (RecordingConfig) -> RecordingConfig) {
+        viewModelScope.launch { settingsStore.update(transform) }
+    }
+
+    // Recording actions
+    fun startWithCountdown(resultCode: Int, data: Intent) {
+        val cfg = config.value
+        countdownJob?.cancel()
+        if (cfg.countdownSec <= 0) {
+            launchRecordingService(resultCode, data, cfg)
+            return
+        }
+        countdownJob = viewModelScope.launch {
+            for (sec in cfg.countdownSec downTo 1) {
+                RecordingStateHolder.updateState(RecordingSessionState.Countdown(sec))
+                delay(1000L)
+            }
+            launchRecordingService(resultCode, data, cfg)
+        }
+    }
+
+    fun cancelCountdown() {
+        countdownJob?.cancel()
+        RecordingStateHolder.updateState(RecordingSessionState.Idle)
+    }
+
+    fun clearCompletedBanner() {
+        if (RecordingStateHolder.sessionState.value is RecordingSessionState.Completed ||
+            RecordingStateHolder.sessionState.value is RecordingSessionState.Error
+        ) {
+            RecordingStateHolder.updateState(RecordingSessionState.Idle)
+        }
+    }
+
+    private fun launchRecordingService(resultCode: Int, data: Intent, cfg: RecordingConfig) {
+        val intent = Intent(app, RecordingService::class.java).apply {
+            action = RecordingService.ACTION_START
+            putExtra(RecordingService.EXTRA_RESULT_CODE, resultCode)
+            putExtra(RecordingService.EXTRA_RESULT_DATA, data)
+            putExtra(RecordingService.EXTRA_RESOLUTION, cfg.resolution.name)
+            putExtra(RecordingService.EXTRA_FPS, cfg.fps)
+            putExtra(RecordingService.EXTRA_BITRATE_MBPS, cfg.bitrateMbps)
+            putExtra(RecordingService.EXTRA_USE_HEVC, cfg.useHevc)
+            putExtra(RecordingService.EXTRA_ORIENTATION, cfg.orientation.name)
+            putExtra(RecordingService.EXTRA_AUDIO_SOURCE, cfg.audioSource.name)
+            putExtra(RecordingService.EXTRA_AUDIO_BITRATE, cfg.audioBitrateKbps)
+            putExtra(RecordingService.EXTRA_FLOATING, cfg.floatingEnabled)
+            putExtra(RecordingService.EXTRA_HIDE_FLOATING, cfg.hideFloatingWhileRecording)
+            putExtra(RecordingService.EXTRA_FLOATING_OPACITY, cfg.floatingOpacity)
+            putExtra(RecordingService.EXTRA_FACECAM, cfg.facecamEnabled)
+            putExtra(RecordingService.EXTRA_FACECAM_SHAPE, cfg.facecamShape.name)
+            putExtra(RecordingService.EXTRA_BRUSH, cfg.brushEnabled)
+            putExtra(RecordingService.EXTRA_SHAKE_STOP, cfg.shakeToStop)
+            putExtra(RecordingService.EXTRA_STOP_SCREEN_OFF, cfg.stopOnScreenOff)
+            putExtra(RecordingService.EXTRA_PREFIX, cfg.filePrefix)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ContextCompat.startForegroundService(app, intent)
+        } else {
+            app.startService(intent)
+        }
+    }
+
+    fun sendServiceAction(action: String) {
+        val intent = Intent(app, RecordingService::class.java).apply { this.action = action }
+        app.startService(intent)
+    }
+
+    // Library actions
+    fun toggleFavorite(item: MediaItem) {
+        viewModelScope.launch {
+            metaRepo.setFavorite(item.uri.toString(), !item.isFavorite, item.trashedAtMs)
+        }
+    }
+
+    fun moveToTrash(items: List<MediaItem>) {
+        viewModelScope.launch {
+            items.forEach { metaRepo.moveToTrash(it.uri.toString(), it.isFavorite) }
+        }
+    }
+
+    fun restoreFromTrash(items: List<MediaItem>) {
+        viewModelScope.launch {
+            items.forEach { metaRepo.restoreFromTrash(it.uri.toString(), it.isFavorite) }
+        }
+    }
+
+    fun deleteForever(items: List<MediaItem>) {
+        viewModelScope.launch {
+            items.forEach {
+                mediaStoreRepo.deleteMedia(it.uri)
+                metaRepo.removeMetadata(it.uri.toString())
+            }
+            refreshMedia()
+        }
+    }
+
+    fun emptyTrash() {
+        viewModelScope.launch {
+            val trashed = allMedia.value.filter { it.trashedAtMs != null }
+            trashed.forEach {
+                mediaStoreRepo.deleteMedia(it.uri)
+                metaRepo.removeMetadata(it.uri.toString())
+            }
+            metaRepo.clearTrashMetadata()
+            refreshMedia()
+        }
+    }
+
+    fun renameItem(item: MediaItem, newBaseName: String) {
+        val ext = item.displayName.substringAfterLast('.', "")
+        val clean = newBaseName.trim().ifBlank { return }
+        val finalName = if (ext.isNotBlank() && !clean.endsWith(".$ext", true)) "$clean.$ext" else clean
+        viewModelScope.launch {
+            mediaStoreRepo.renameMedia(item.uri, finalName)
+            refreshMedia()
+        }
+    }
+
+    fun shareItem(item: MediaItem, title: String) {
+        mediaStoreRepo.shareMedia(item.uri, item.mimeType, title)
+    }
+
+    fun shareMultiple(items: List<MediaItem>, title: String) {
+        mediaStoreRepo.shareMultiple(items, title)
+    }
+
+    // Native Tool Jobs
+    fun runTrim(uri: Uri, startMs: Long, endMs: Long) {
+        launchToolJob(ToolType.TRIM) { progress ->
+            mediaProcessor.trimVideo(uri, startMs, endMs, progress)
+        }
+    }
+
+    fun runGif(uri: Uri, startMs: Long, endMs: Long, fps: Int, width: Int) {
+        launchToolJob(ToolType.GIF) { progress ->
+            mediaProcessor.convertToGif(uri, startMs, endMs, fps, width, progress)
+        }
+    }
+
+    fun runCompress(uri: Uri, qualityPercent: Int) {
+        launchToolJob(ToolType.COMPRESS) { progress ->
+            mediaProcessor.compressVideo(uri, qualityPercent, progress)
+        }
+    }
+
+    fun runExtractAudio(uri: Uri) {
+        launchToolJob(ToolType.EXTRACT_AUDIO) { progress ->
+            mediaProcessor.extractAudio(uri, progress)
+        }
+    }
+
+    fun runExtractFrame(uri: Uri, timeMs: Long) {
+        launchToolJob(ToolType.EXTRACT_FRAME) { progress ->
+            mediaProcessor.extractFrame(uri, timeMs, progress)
+        }
+    }
+
+    private fun launchToolJob(
+        tool: ToolType,
+        block: suspend (onProgress: (Float) -> Unit) -> Result<Pair<Uri, String>>
+    ) {
+        activeToolCoroutine?.cancel()
+        _toolJob.value = ToolJobState(isRunning = true, progress = 0f, activeTool = tool)
+        activeToolCoroutine = viewModelScope.launch {
+            val result = block { p ->
+                _toolJob.value = _toolJob.value.copy(progress = p)
+            }
+            result.onSuccess { (outUri, outName) ->
+                refreshMedia()
+                _toolJob.value = ToolJobState(
+                    isRunning = false,
+                    progress = 1f,
+                    activeTool = tool,
+                    outputUri = outUri,
+                    outputName = outName
+                )
+            }.onFailure { err ->
+                _toolJob.value = ToolJobState(
+                    isRunning = false,
+                    progress = 0f,
+                    activeTool = tool,
+                    errorMessage = err.localizedMessage ?: "Export failed"
+                )
+            }
+        }
+    }
+
+    fun cancelToolJob() {
+        activeToolCoroutine?.cancel()
+        _toolJob.value = ToolJobState()
+    }
+
+    fun clearToolJob() {
+        _toolJob.value = ToolJobState()
+    }
+}

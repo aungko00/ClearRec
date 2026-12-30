@@ -1,0 +1,6 @@
+{
+  "name": "ClearRec",
+  "description": "Lightweight, uncluttered Android screen recorder with floating controls, brush annotations, facecam, video trimming, GIF conversion, and 16 languages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

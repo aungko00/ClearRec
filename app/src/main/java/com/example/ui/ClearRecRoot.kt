@@ -1,0 +1,306 @@
+package com.example.ui
+
+import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Handyman
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.Handyman
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
+import com.example.data.AudioSourceMode
+import com.example.data.ToolType
+import com.example.service.RecordingService
+import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.RecordScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.ToolsScreen
+import com.example.ui.theme.ClearRecTheme
+import com.example.ui.theme.ThemeMode
+import com.example.util.LocaleHelper
+import com.example.viewmodel.ClearRecViewModel
+
+private data class NavTab(
+    val index: Int,
+    val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+@Composable
+fun ClearRecRoot(
+    viewModel: ClearRecViewModel,
+    onRequestScreenCapture: () -> Unit,
+    onRequestMicPermission: () -> Unit,
+    onRequestCamPermission: () -> Unit,
+    onRequestNotifPermission: () -> Unit
+) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
+    val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
+    val storageFree by viewModel.storageFreeBytes.collectAsStateWithLifecycle()
+    val libraryFilter by viewModel.libraryFilter.collectAsStateWithLifecycle()
+    val showTrash by viewModel.showTrash.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
+    val isGridView by viewModel.isGridView.collectAsStateWithLifecycle()
+    val toolJob by viewModel.toolJob.collectAsStateWithLifecycle()
+
+    val baseContext = LocalContext.current
+    val localizedContext = remember(baseContext, config.languageTag) {
+        LocaleHelper.wrapContext(baseContext, config.languageTag)
+    }
+    val layoutDirection = remember(config.languageTag) {
+        if (LocaleHelper.isRtl(config.languageTag)) LayoutDirection.Rtl else LayoutDirection.Ltr
+    }
+
+    var currentTab by rememberSaveable { mutableIntStateOf(0) }
+    var pendingToolUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingToolType by remember { mutableStateOf<ToolType?>(null) }
+
+    val tabs = listOf(
+        NavTab(0, R.string.nav_record, Icons.Rounded.FiberManualRecord, Icons.Rounded.FiberManualRecord),
+        NavTab(1, R.string.nav_library, Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary),
+        NavTab(2, R.string.nav_tools, Icons.Rounded.Handyman, Icons.Outlined.Handyman),
+        NavTab(3, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings)
+    )
+
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalLayoutDirection provides layoutDirection
+    ) {
+        ClearRecTheme(themeMode = config.themeMode) {
+            val cs = MaterialTheme.colorScheme
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val useRail = maxWidth >= 600.dp
+
+                val contentBlock: @Composable (Modifier) -> Unit = { mod ->
+                    when (currentTab) {
+                        0 -> RecordScreen(
+                            config = config,
+                            sessionState = sessionState,
+                            storageFreeBytes = storageFree,
+                            onStartClick = onRequestScreenCapture,
+                            onCancelCountdown = viewModel::cancelCountdown,
+                            onPauseResume = { viewModel.sendServiceAction(RecordingService.ACTION_PAUSE_RESUME) },
+                            onStop = { viewModel.sendServiceAction(RecordingService.ACTION_STOP) },
+                            onSnapshot = { viewModel.sendServiceAction(RecordingService.ACTION_SNAPSHOT) },
+                            onToggleBrushLive = { viewModel.sendServiceAction(RecordingService.ACTION_TOGGLE_BRUSH) },
+                            onToggleFacecamLive = { viewModel.sendServiceAction(RecordingService.ACTION_TOGGLE_FACECAM) },
+                            onPresetSelected = viewModel::applyPreset,
+                            onCycleAudio = {
+                                val modes = AudioSourceMode.entries
+                                val next = modes[(modes.indexOf(config.audioSource) + 1) % modes.size]
+                                viewModel.setAudioSource(next)
+                            },
+                            onToggleFloating = { viewModel.setFloatingEnabled(!config.floatingEnabled) },
+                            onToggleFacecam = { viewModel.setFacecamEnabled(!config.facecamEnabled) },
+                            onToggleBrush = { viewModel.setBrushEnabled(!config.brushEnabled) },
+                            onCycleCountdown = {
+                                val opts = listOf(0, 3, 5, 10)
+                                val next = opts[(opts.indexOf(config.countdownSec).coerceAtLeast(0) + 1) % opts.size]
+                                viewModel.setCountdown(next)
+                            },
+                            onToggleWatermark = { viewModel.setWatermarkEnabled(!config.watermarkEnabled) },
+                            onToggleThemeQuick = {
+                                val next = if (config.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+                                viewModel.setThemeMode(next)
+                            },
+                            onOpenLibrary = { currentTab = 1 },
+                            onDismissBanner = viewModel::clearCompletedBanner,
+                            modifier = mod
+                        )
+                        1 -> LibraryScreen(
+                            allMedia = allMedia,
+                            filter = libraryFilter,
+                            showTrash = showTrash,
+                            searchQuery = searchQuery,
+                            sortOrder = sortOrder,
+                            isGridView = isGridView,
+                            onFilterSelected = viewModel::setLibraryFilter,
+                            onOpenTrash = viewModel::openTrash,
+                            onSearchChanged = viewModel::setSearchQuery,
+                            onSortChanged = viewModel::setSortOrder,
+                            onToggleGrid = viewModel::toggleGridView,
+                            onToggleFavorite = viewModel::toggleFavorite,
+                            onMoveToTrash = viewModel::moveToTrash,
+                            onRestore = viewModel::restoreFromTrash,
+                            onDeleteForever = viewModel::deleteForever,
+                            onEmptyTrash = viewModel::emptyTrash,
+                            onRename = viewModel::renameItem,
+                            onShare = { viewModel.shareItem(it, localizedContext.getString(R.string.library_share)) },
+                            onShareMultiple = { viewModel.shareMultiple(it, localizedContext.getString(R.string.library_share)) },
+                            onOpenInTool = { item, tool ->
+                                pendingToolUri = item.uri
+                                pendingToolType = tool
+                                currentTab = 2
+                            },
+                            modifier = mod
+                        )
+                        2 -> ToolsScreen(
+                            mediaProcessor = viewModel.mediaProcessor,
+                            toolJob = toolJob,
+                            preselectedUri = pendingToolUri,
+                            preselectedTool = pendingToolType,
+                            onConsumePreselection = {
+                                pendingToolUri = null
+                                pendingToolType = null
+                            },
+                            onRunTrim = viewModel::runTrim,
+                            onRunGif = viewModel::runGif,
+                            onRunCompress = viewModel::runCompress,
+                            onRunExtractAudio = viewModel::runExtractAudio,
+                            onRunExtractFrame = viewModel::runExtractFrame,
+                            onCancelJob = viewModel::cancelToolJob,
+                            onClearJob = viewModel::clearToolJob,
+                            onShareUri = { uri, mime ->
+                                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = mime
+                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                localizedContext.startActivity(
+                                    android.content.Intent.createChooser(
+                                        shareIntent,
+                                        localizedContext.getString(R.string.library_share)
+                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            },
+                            modifier = mod
+                        )
+                        else -> SettingsScreen(
+                            config = config,
+                            onSetResolution = viewModel::setResolution,
+                            onSetFps = viewModel::setFps,
+                            onSetBitrate = viewModel::setBitrate,
+                            onSetUseHevc = viewModel::setUseHevc,
+                            onSetOrientation = viewModel::setOrientation,
+                            onSetAudioSource = viewModel::setAudioSource,
+                            onSetAudioBitrate = viewModel::setAudioBitrate,
+                            onSetFloatingEnabled = viewModel::setFloatingEnabled,
+                            onSetHideFloating = viewModel::setHideFloating,
+                            onSetFloatingOpacity = viewModel::setFloatingOpacity,
+                            onSetShakeStop = viewModel::setShakeToStop,
+                            onSetStopScreenOff = viewModel::setStopOnScreenOff,
+                            onSetCountdown = viewModel::setCountdown,
+                            onSetFacecamShape = viewModel::setFacecamShape,
+                            onSetWatermarkText = viewModel::setWatermarkText,
+                            onSetFilePrefix = viewModel::setFilePrefix,
+                            onSetThemeMode = viewModel::setThemeMode,
+                            onSetLanguageTag = viewModel::setLanguageTag,
+                            onRequestMicPermission = onRequestMicPermission,
+                            onRequestCamPermission = onRequestCamPermission,
+                            onRequestNotifPermission = onRequestNotifPermission,
+                            modifier = mod
+                        )
+                    }
+                }
+
+                if (useRail) {
+                    Scaffold(
+                        containerColor = cs.background,
+                        contentWindowInsets = WindowInsets.safeDrawing
+                    ) { innerPadding ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            NavigationRail(containerColor = cs.surface) {
+                                tabs.forEach { tab ->
+                                    val selected = currentTab == tab.index
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { currentTab = tab.index },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = stringResource(tab.labelRes)
+                                            )
+                                        },
+                                        label = { Text(stringResource(tab.labelRes)) }
+                                    )
+                                }
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                contentBlock(Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                } else {
+                    Scaffold(
+                        containerColor = cs.background,
+                        contentWindowInsets = WindowInsets.safeDrawing,
+                        bottomBar = {
+                            NavigationBar(
+                                containerColor = cs.surface,
+                                tonalElevation = 0.dp
+                            ) {
+                                tabs.forEach { tab ->
+                                    val selected = currentTab == tab.index
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { currentTab = tab.index },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = stringResource(tab.labelRes)
+                                            )
+                                        },
+                                        label = { Text(stringResource(tab.labelRes), maxLines = 1) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = if (tab.index == 0) cs.primary else cs.secondary,
+                                            selectedTextColor = if (tab.index == 0) cs.primary else cs.secondary,
+                                            indicatorColor = if (tab.index == 0) cs.primaryContainer else cs.secondaryContainer
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    ) { innerPadding ->
+                        contentBlock(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

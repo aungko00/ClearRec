@@ -1,0 +1,159 @@
+<resources>
+    <string name="app_name">ClearRec</string>
+    <string name="tile_record_label">Record Screen</string>
+    <string name="tile_stop_label">Stop Recording</string>
+
+    <!-- Navigation -->
+    <string name="nav_record">Record</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Record Studio -->
+    <string name="studio_ready">READY</string>
+    <string name="studio_recording">RECORDING</string>
+    <string name="studio_paused">PAUSED</string>
+    <string name="studio_saving">SAVING</string>
+    <string name="studio_tap_to_record">Tap to start recording</string>
+    <string name="studio_countdown_label">Starting in</string>
+    <string name="studio_cancel">Cancel</string>
+    <string name="studio_pause">Pause</string>
+    <string name="studio_resume">Resume</string>
+    <string name="studio_stop">Stop</string>
+    <string name="studio_snapshot">Snapshot</string>
+    <string name="studio_preset_standard">Standard</string>
+    <string name="studio_preset_game">Game 60</string>
+    <string name="studio_preset_ultra">Ultra</string>
+    <string name="studio_preset_compact">Compact</string>
+    <string name="studio_quick_controls">Quick Controls</string>
+    <string name="studio_audio">Audio</string>
+    <string name="studio_floating">Floating</string>
+    <string name="studio_facecam">Facecam</string>
+    <string name="studio_brush">Brush</string>
+    <string name="studio_countdown">Timer</string>
+    <string name="studio_watermark">Watermark</string>
+    <string name="studio_storage_free">Free storage</string>
+    <string name="studio_saved_banner">Recording saved</string>
+    <string name="studio_open_player">Play</string>
+    <string name="studio_permission_needed">Overlay or mic permission needed for selected controls</string>
+    <string name="studio_grant">Grant</string>
+    <string name="studio_capture_error">Unable to start screen capture</string>
+
+    <!-- Audio Modes -->
+    <string name="audio_internal_mic">Both</string>
+    <string name="audio_internal">Internal</string>
+    <string name="audio_mic">Mic</string>
+    <string name="audio_mute">Mute</string>
+
+    <!-- Library -->
+    <string name="library_videos">Videos</string>
+    <string name="library_screenshots">Shots</string>
+    <string name="library_gifs">GIFs</string>
+    <string name="library_audio">Audio</string>
+    <string name="library_trash">Trash</string>
+    <string name="library_search_hint">Search recordings…</string>
+    <string name="library_empty_title">No captures yet</string>
+    <string name="library_empty_desc">Tap Record to capture crisp video, screenshots, or GIFs. Everything stays private on your device.</string>
+    <string name="library_empty_trash">Trash is empty</string>
+    <string name="library_sort_newest">Newest</string>
+    <string name="library_sort_largest">Largest</string>
+    <string name="library_sort_duration">Duration</string>
+    <string name="library_sort_name">Name</string>
+    <string name="library_rename">Rename</string>
+    <string name="library_share">Share</string>
+    <string name="library_favorite">Favorite</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_restore">Restore</string>
+    <string name="library_delete_forever">Delete Forever</string>
+    <string name="library_moved_trash">Moved to Trash</string>
+    <string name="library_undo">Undo</string>
+    <string name="library_selected_count">%1$d selected</string>
+    <string name="library_save_changes">Save</string>
+    <string name="library_clear_trash">Empty Trash</string>
+    <string name="library_details">Details</string>
+
+    <!-- Tools -->
+    <string name="tools_subtitle">Fast, on-device media tools with zero quality bloat.</string>
+    <string name="tool_trim_title">Trim Video</string>
+    <string name="tool_trim_desc">Cut start &amp; end points precisely</string>
+    <string name="tool_gif_title">Video to GIF</string>
+    <string name="tool_gif_desc">Create lightweight shareable GIFs</string>
+    <string name="tool_compress_title">Compress</string>
+    <string name="tool_compress_desc">Shrink file size while staying crisp</string>
+    <string name="tool_audio_title">Extract Audio</string>
+    <string name="tool_audio_desc">Save soundtrack as M4A file</string>
+    <string name="tool_frame_title">Extract Frame</string>
+    <string name="tool_frame_desc">Capture crisp PNG from any video</string>
+    <string name="tool_import_title">Import Video</string>
+    <string name="tool_import_desc">Pick any video using Photo Picker</string>
+    <string name="tool_pick_video">Choose a video</string>
+    <string name="tool_start_sec">Start</string>
+    <string name="tool_end_sec">End</string>
+    <string name="tool_fps">FPS</string>
+    <string name="tool_quality">Quality</string>
+    <string name="tool_width">Width</string>
+    <string name="tool_export">Export</string>
+    <string name="tool_processing">Processing…</string>
+    <string name="tool_done">Export completed</string>
+    <string name="tool_failed">Operation failed</string>
+    <string name="tool_frame_time">Frame Time</string>
+    <string name="tool_qs_tile_title">Quick Settings Tile</string>
+    <string name="tool_qs_tile_desc">Pull down notification shade and edit tiles to add ClearRec</string>
+
+    <!-- Settings -->
+    <string name="settings_section_video">Video Engine</string>
+    <string name="settings_section_audio">Audio</string>
+    <string name="settings_section_controls">Floating &amp; Controls</string>
+    <string name="settings_section_appearance">Appearance &amp; Language</string>
+    <string name="settings_section_storage">Storage &amp; Privacy</string>
+    <string name="settings_resolution">Resolution</string>
+    <string name="settings_fps">Frame Rate</string>
+    <string name="settings_bitrate">Bitrate</string>
+    <string name="settings_codec">HEVC (H.265) Codec</string>
+    <string name="settings_orientation">Orientation</string>
+    <string name="settings_orientation_auto">Auto</string>
+    <string name="settings_orientation_portrait">Portrait</string>
+    <string name="settings_orientation_landscape">Landscape</string>
+    <string name="settings_audio_source">Audio Source</string>
+    <string name="settings_audio_bitrate">Audio Bitrate</string>
+    <string name="settings_floating_btn">Floating Control Ball</string>
+    <string name="settings_hide_floating">Hide Floating While Recording</string>
+    <string name="settings_floating_opacity">Floating Opacity</string>
+    <string name="settings_shake_stop">Shake Phone to Stop</string>
+    <string name="settings_stop_screen_off">Stop on Screen Off</string>
+    <string name="settings_countdown">Countdown Delay</string>
+    <string name="settings_facecam_shape">Facecam Shape</string>
+    <string name="settings_facecam_circle">Circle</string>
+    <string name="settings_facecam_square">Rounded</string>
+    <string name="settings_watermark_text">Watermark Text</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark Studio</string>
+    <string name="settings_theme_light">Light Mode</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Device Default</string>
+    <string name="settings_file_prefix">File Prefix</string>
+    <string name="settings_permissions">Permissions Check</string>
+    <string name="settings_save_folder">Saved to Movies/ClearRec</string>
+    <string name="settings_version">Version 1.0 · Offline-first</string>
+    <string name="settings_search_lang">Search language…</string>
+
+    <!-- Permissions -->
+    <string name="perm_overlay">Display over other apps</string>
+    <string name="perm_microphone">Microphone</string>
+    <string name="perm_camera">Camera (Facecam)</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_granted">Granted</string>
+    <string name="perm_missing">Needed</string>
+    <string name="perm_enable">Enable</string>
+
+    <!-- Notification & Overlay -->
+    <string name="notif_channel_name">Screen Recording</string>
+    <string name="notif_recording_title">ClearRec is recording</string>
+    <string name="notif_paused_title">Recording paused</string>
+    <string name="overlay_brush_clear">Clear</string>
+    <string name="overlay_brush_undo">Undo</string>
+    <string name="overlay_brush_close">Close</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+</resources>

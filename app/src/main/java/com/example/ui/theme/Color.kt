@@ -1,0 +1,31 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Dark Studio Palette (Obsidian Precision)
+val StudioBgDark = Color(0xFF0E1014)
+val StudioSurfaceDark = Color(0xFF161A22)
+val StudioSurfaceVariantDark = Color(0xFF1F2430)
+val StudioBorderDark = Color(0xFF2A303E)
+val StudioCrimsonDark = Color(0xFFFF3B4E)
+val StudioCrimsonContainerDark = Color(0xFF3E161D)
+val StudioCyanDark = Color(0xFF22D3EE)
+val StudioCyanContainerDark = Color(0xFF0E333C)
+val StudioOnSurfaceDark = Color(0xFFF3F5F8)
+val StudioOnSurfaceMutedDark = Color(0xFF9BA4B5)
+val StudioAmberDark = Color(0xFFFBBF24)
+val StudioEmeraldDark = Color(0xFF34D399)
+
+// Clean Light Mode Palette (Porcelain Studio)
+val StudioBgLight = Color(0xFFF7F8FA)
+val StudioSurfaceLight = Color(0xFFFFFFFF)
+val StudioSurfaceVariantLight = Color(0xFFEDF0F5)
+val StudioBorderLight = Color(0xFFDDE2EB)
+val StudioCrimsonLight = Color(0xFFE62E40)
+val StudioCrimsonContainerLight = Color(0xFFFFE6E9)
+val StudioCyanLight = Color(0xFF0891B2)
+val StudioCyanContainerLight = Color(0xFFDFF4F9)
+val StudioOnSurfaceLight = Color(0xFF141821)
+val StudioOnSurfaceMutedLight = Color(0xFF5C667A)
+val StudioAmberLight = Color(0xFFD97706)
+val StudioEmeraldLight = Color(0xFF059669)
