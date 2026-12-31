@@ -140,4 +140,25 @@
     <string name="overlay_brush_close">Закрыть</string>
     <string name="back">Назад</string>
     <string name="close">Закрыть</string>
+    <string name="studio_preset_eco">480p Эко</string>
+    <string name="perm_audio_routing">Маршрут аудио</string>
+    <string name="perm_battery_unrestricted">Работа в фоне (Батарея)</string>
+    <string name="perm_open_app_info">О приложении</string>
+    <string name="state_on">ВКЛ</string>
+    <string name="state_off">ВЫКЛ</string>
+    <string name="gate_title">Сначала выдайте разрешения</string>
+    <string name="gate_subtitle">Нужно для записи экрана, звука, плавающей кнопки, кисти и камеры.</string>
+    <string name="gate_progress">%1$d / %2$d выдано</string>
+    <string name="gate_grant_runtime">Разрешить</string>
+    <string name="gate_continue">Открыть ClearRec</string>
+    <string name="badge_low_light">СЛАБЫЙ · ЛЁГКИЙ</string>
+    <string name="badge_rec_low_mid">РЕКОМЕНДУЕМ · НИЗ–СРЕД</string>
+    <string name="badge_rec_mid_high">РЕКОМЕНДУЕМ · СРЕД–ВЫС</string>
+    <string name="badge_pro_high">PRO · МОЩНЫЙ</string>
+    <string name="badge_rec">РЕКОМЕНДУЕМ</string>
+    <string name="badge_balanced">БАЛАНС</string>
+    <string name="badge_rec_all">РЕКОМЕНДУЕМ · ВСЕМ</string>
+    <string name="badge_rec_low">РЕКОМЕНДУЕМ · НИЗ</string>
+    <string name="badge_rec_mid">РЕКОМЕНДУЕМ · СРЕД</string>
+    <string name="badge_auto">АВТО</string>
 </resources>

@@ -140,4 +140,25 @@
     <string name="overlay_brush_close">बंद</string>
     <string name="back">पीछे</string>
     <string name="close">बंद</string>
+    <string name="studio_preset_eco">480p हल्का</string>
+    <string name="perm_audio_routing">ऑडियो रूटिंग</string>
+    <string name="perm_battery_unrestricted">बैकग्राउंड में चालू (बैटरी)</string>
+    <string name="perm_open_app_info">ऐप जानकारी</string>
+    <string name="state_on">चालू</string>
+    <string name="state_off">बंद</string>
+    <string name="gate_title">पहले अनुमति दें</string>
+    <string name="gate_subtitle">स्क्रीन रिकॉर्डिंग, ऑडियो, फ्लोटिंग बटन, ब्रश और फेसकैम के लिए ये अनुमतियाँ ज़रूरी हैं।</string>
+    <string name="gate_progress">%1$d / %2$d स्वीकृत</string>
+    <string name="gate_grant_runtime">अनुमति दें</string>
+    <string name="gate_continue">ClearRec खोलें</string>
+    <string name="badge_low_light">लो फोन · हल्का</string>
+    <string name="badge_rec_low_mid">अनुशंसित · लो–मिड</string>
+    <string name="badge_rec_mid_high">अनुशंसित · मिड–हाई</string>
+    <string name="badge_pro_high">PRO · हाई फोन</string>
+    <string name="badge_rec">अनुशंसित</string>
+    <string name="badge_balanced">संतुलित</string>
+    <string name="badge_rec_all">अनुशंसित · सभी</string>
+    <string name="badge_rec_low">अनुशंसित · लो</string>
+    <string name="badge_rec_mid">अनुशंसित · मिड</string>
+    <string name="badge_auto">ऑटो</string>
 </resources>

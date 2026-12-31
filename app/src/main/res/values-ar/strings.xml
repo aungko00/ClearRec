@@ -140,4 +140,25 @@
     <string name="overlay_brush_close">إغلاق</string>
     <string name="back">رجوع</string>
     <string name="close">إغلاق</string>
+    <string name="studio_preset_eco">480p خفيف</string>
+    <string name="perm_audio_routing">توجيه الصوت</string>
+    <string name="perm_battery_unrestricted">العمل بالخلفية (البطارية)</string>
+    <string name="perm_open_app_info">معلومات التطبيق</string>
+    <string name="state_on">تشغيل</string>
+    <string name="state_off">إيقاف</string>
+    <string name="gate_title">امنح الأذونات أولاً</string>
+    <string name="gate_subtitle">مطلوبة لعمل التسجيل والصوت والزر العائم والفرشاة والكاميرا بثبات.</string>
+    <string name="gate_progress">%1$d / %2$d مسموح</string>
+    <string name="gate_grant_runtime">السماح</string>
+    <string name="gate_continue">متابعة إلى ClearRec</string>
+    <string name="badge_low_light">ضعيف · خفيف</string>
+    <string name="badge_rec_low_mid">موصى به · منخفض–متوسط</string>
+    <string name="badge_rec_mid_high">موصى به · متوسط–قوي</string>
+    <string name="badge_pro_high">PRO · قوي</string>
+    <string name="badge_rec">موصى به</string>
+    <string name="badge_balanced">متوازن</string>
+    <string name="badge_rec_all">موصى به · للجميع</string>
+    <string name="badge_rec_low">موصى به · ضعيف</string>
+    <string name="badge_rec_mid">موصى به · متوسط</string>
+    <string name="badge_auto">تلقائي</string>
 </resources>

@@ -160,4 +160,93 @@
     <string name="overlay_brush_close">Close</string>
     <string name="back">Back</string>
     <string name="close">Close</string>
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+
+    <!-- Permission Gate -->
+    <string name="gate_title">Grant Permissions First</string>
+    <string name="gate_subtitle">Allow these essential permissions so screen recording, audio, floating controls, brush, and facecam work reliably.</string>
+    <string name="gate_progress">%1$d / %2$d granted</string>
+    <string name="gate_grant_runtime">Allow Selected</string>
+    <string name="gate_continue">Continue to ClearRec</string>
+    <string name="gate_notif_desc">Shows Pause, Snapshot, and Stop controls during capture.</string>
+    <string name="gate_mic_desc">Records your voice and narration clearly.</string>
+    <string name="gate_cam_desc">Enables draggable Facecam bubble overlay.</string>
+    <string name="gate_overlay_desc">Required for Floating ball, Brush drawing, and Facecam.</string>
+
+    <!-- Action Feedback Toasts -->
+    <string name="toast_snapshot_saved">Snapshot saved to Pictures/ClearRec</string>
+    <string name="toast_snapshot_failed">Could not capture snapshot</string>
+    <string name="toast_overlay_required">Enable "Display over other apps" first</string>
+    <string name="toast_camera_required">Grant Camera permission for Facecam</string>
+    <string name="toast_rotate_landscape">Rotate phone sideways for wide landscape capture</string>
+    <string name="toast_pause_failed">Pause is unavailable right now</string>
+
+    <!-- Recommendation Badges -->
+    <string name="badge_low_light">LOW PHONE · LIGHT</string>
+    <string name="badge_rec_low_mid">RECOMMENDED · LOW–MID</string>
+    <string name="badge_rec_mid_high">RECOMMENDED · MID–HIGH</string>
+    <string name="badge_pro_high">PRO · HIGH PHONE</string>
+    <string name="badge_low_battery">LOW · BATTERY SAVER</string>
+    <string name="badge_bal_mid_high">BALANCED · MID–HIGH</string>
+    <string name="badge_ultra_flagship">ULTRA · FLAGSHIP</string>
+    <string name="badge_low_tiny">LOW · TINY FILE</string>
+    <string name="badge_rec_low">RECOMMENDED · LOW</string>
+    <string name="badge_rec_mid">RECOMMENDED · MID</string>
+    <string name="badge_rec_all">RECOMMENDED · ALL</string>
+    <string name="badge_pro_mid_high">PRO · MID–HIGH</string>
+    <string name="badge_rec">RECOMMENDED</string>
+    <string name="badge_social_reels">SOCIAL · REELS</string>
+    <string name="badge_gaming_wide">GAMING · WIDE</string>
+    <string name="badge_mid_high_game">MID–HIGH · GAMING</string>
+    <string name="badge_clean_audio">CLEAN APP AUDIO</string>
+    <string name="badge_low_silent">LOW · SILENT</string>
+    <string name="badge_low_voice">LOW · VOICE</string>
+    <string name="badge_pro_studio">PRO · STUDIO</string>
+    <string name="badge_instant">INSTANT</string>
+    <string name="badge_balanced">BALANCED</string>
+    <string name="badge_long_prep">LONG PREP</string>
+    <string name="badge_wide_view">WIDE VIEW</string>
+    <string name="badge_rec_oled">RECOMMENDED · OLED</string>
+    <string name="badge_daylight">DAYLIGHT</string>
+    <string name="badge_auto">AUTO</string>
+
+    <!-- Option Descriptions -->
+    <string name="desc_res_480">Best for 2–3 GB RAM phones, minimal heat &amp; tiny file size.</string>
+    <string name="desc_res_720">Smooth default for everyday recording without lag.</string>
+    <string name="desc_res_1080">Sharp detail for tutorials, social clips &amp; gaming.</string>
+    <string name="desc_res_1440">Maximum sharpness for flagship phones with high storage.</string>
+    <string name="desc_fps_24">Lightest load for older phones and long lectures.</string>
+    <string name="desc_fps_30">Standard smooth playback with low CPU &amp; battery use.</string>
+    <string name="desc_fps_60">Fluid motion ideal for games and scrolling demos.</string>
+    <string name="desc_fps_90">Extra-smooth capture on 90Hz+ displays.</string>
+    <string name="desc_fps_120">Top frame rate for flagship gaming phones only.</string>
+    <string name="desc_br_2">Best paired with 480p for minimal storage usage.</string>
+    <string name="desc_br_4">Clean small files for 480p / 720p on budget devices.</string>
+    <string name="desc_br_8">Balanced crispness for 1080p @ 30 FPS.</string>
+    <string name="desc_br_12">Great clarity for 1080p @ 60 FPS gameplay.</string>
+    <string name="desc_br_16">Rich detail for fast action &amp; text tutorials.</string>
+    <string name="desc_br_24">Near-lossless capture for 1440p editing workflows.</string>
+    <string name="desc_codec_h264">Widest compatibility &amp; smoothest encoding on all phones.</string>
+    <string name="desc_codec_hevc">Smaller file size at same quality on newer chipsets.</string>
+    <string name="desc_ori_auto">Matches your current screen rotation automatically.</string>
+    <string name="desc_ori_portrait">Locks vertical 9:16 layout for tutorials &amp; Reels.</string>
+    <string name="desc_ori_landscape">Records wide landscape when phone is rotated sideways (no black bars).</string>
+    <string name="desc_audio_mic">Captures clear voice narration on all Android versions.</string>
+    <string name="desc_audio_both">Combines app/game sound with your commentary mic.</string>
+    <string name="desc_audio_internal">Records clean device audio without background noise.</string>
+    <string name="desc_audio_mute">Zero audio overhead and smallest output size.</string>
+    <string name="desc_ab_64">Light bitrate suitable for spoken notes.</string>
+    <string name="desc_ab_128">Crisp stereo voice &amp; music with minimal weight.</string>
+    <string name="desc_ab_192">Cleaner highs for gaming SFX and music playback.</string>
+    <string name="desc_ab_256">Maximum AAC fidelity for flagship audio editing.</string>
+    <string name="desc_cd_0">Starts recording immediately after consent.</string>
+    <string name="desc_cd_3">Perfect buffer to switch into your app first.</string>
+    <string name="desc_cd_5">Extra time to frame games or presentations.</string>
+    <string name="desc_cd_10">Ideal for complex tutorial setups.</string>
+    <string name="desc_fc_circle">Compact bubble that covers less game UI.</string>
+    <string name="desc_fc_square">Wider frame view for face tutorials.</string>
+    <string name="desc_theme_dark">High-contrast obsidian studio that saves AMOLED battery.</string>
+    <string name="desc_theme_light">Crisp porcelain light theme for bright outdoors.</string>
+    <string name="desc_theme_system">Follows your phone dark/light schedule automatically.</string>
 </resources>

@@ -26,7 +26,10 @@ import com.example.data.FacecamShape
  * Draggable CameraX Facecam PiP overlay window.
  * Supports Circle and Rounded Square shapes, front/back lens flip on tap, and clean teardown.
  */
-class FacecamOverlayManager(private val context: Context) {
+class FacecamOverlayManager(
+    private val context: Context,
+    private val onError: ((String) -> Unit)? = null
+) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var rootView: FrameLayout? = null
@@ -131,6 +134,10 @@ class FacecamOverlayManager(private val context: Context) {
             previewView = pv
             overlayLifecycleOwner = SimpleLifecycleOwner().apply { start() }
             bindCamera()
+        }.onFailure { err ->
+            rootView = null
+            previewView = null
+            onError?.invoke(err.localizedMessage ?: "Overlay error")
         }
     }
 
@@ -160,12 +167,21 @@ class FacecamOverlayManager(private val context: Context) {
                 val preview = Preview.Builder().build().also {
                     it.setSurfaceProvider(pv.surfaceProvider)
                 }
-                val selector = if (useFrontCamera) {
+                val preferred = if (useFrontCamera) {
                     CameraSelector.DEFAULT_FRONT_CAMERA
                 } else {
                     CameraSelector.DEFAULT_BACK_CAMERA
                 }
+                val selector = if (provider.hasCamera(preferred)) {
+                    preferred
+                } else if (provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) {
+                    CameraSelector.DEFAULT_BACK_CAMERA
+                } else {
+                    CameraSelector.DEFAULT_FRONT_CAMERA
+                }
                 provider.bindToLifecycle(lifecycleOwner, selector, preview)
+            }.onFailure { err ->
+                onError?.invoke(err.localizedMessage ?: "Camera unavailable")
             }
         }, ContextCompat.getMainExecutor(context))
     }

@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,18 +42,24 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.AudioSourceMode
 import com.example.data.ToolType
 import com.example.service.RecordingService
 import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.PermissionsGateScreen
 import com.example.ui.screens.RecordScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.ToolsScreen
+import com.example.ui.screens.readPermissionSnapshot
 import com.example.ui.theme.ClearRecTheme
 import com.example.ui.theme.ThemeMode
 import com.example.util.LocaleHelper
+import com.example.util.safeStartActivity
 import com.example.viewmodel.ClearRecViewModel
 
 private data class NavTab(
@@ -93,6 +100,23 @@ fun ClearRecRoot(
     var pendingToolUri by remember { mutableStateOf<Uri?>(null) }
     var pendingToolType by remember { mutableStateOf<ToolType?>(null) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permTick by remember { mutableIntStateOf(0) }
+    var gateCompleted by rememberSaveable { mutableStateOf(readPermissionSnapshot(baseContext).allGranted) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permTick++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val permSnapshot = remember(permTick, baseContext) { readPermissionSnapshot(baseContext) }
+    val showGate = !gateCompleted && !permSnapshot.allGranted
+
     val tabs = listOf(
         NavTab(0, R.string.nav_record, Icons.Rounded.FiberManualRecord, Icons.Rounded.FiberManualRecord),
         NavTab(1, R.string.nav_library, Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary),
@@ -106,6 +130,19 @@ fun ClearRecRoot(
     ) {
         ClearRecTheme(themeMode = config.themeMode) {
             val cs = MaterialTheme.colorScheme
+            if (showGate) {
+                Scaffold(
+                    containerColor = cs.background,
+                    contentWindowInsets = WindowInsets.safeDrawing
+                ) { innerPadding ->
+                    PermissionsGateScreen(
+                        onAllGranted = { gateCompleted = true },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    )
+                }
+            } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useRail = maxWidth >= 600.dp
 
@@ -194,11 +231,11 @@ fun ClearRecRoot(
                                     putExtra(android.content.Intent.EXTRA_STREAM, uri)
                                     addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                localizedContext.startActivity(
+                                localizedContext.safeStartActivity(
                                     android.content.Intent.createChooser(
                                         shareIntent,
                                         localizedContext.getString(R.string.library_share)
-                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
                                 )
                             },
                             modifier = mod
@@ -300,6 +337,7 @@ fun ClearRecRoot(
                         )
                     }
                 }
+            }
             }
         }
     }

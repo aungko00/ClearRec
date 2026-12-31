@@ -35,6 +35,7 @@ import android.provider.Settings
 import android.view.Display
 import android.view.Surface
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
@@ -46,6 +47,7 @@ import com.example.data.MediaStoreRepository
 import com.example.data.OrientationMode
 import com.example.data.RecordingSessionState
 import com.example.data.ResolutionOption
+import com.example.util.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -92,6 +94,7 @@ class RecordingService : Service(), SensorEventListener {
         const val EXTRA_SHAKE_STOP = "shake_stop"
         const val EXTRA_STOP_SCREEN_OFF = "stop_screen_off"
         const val EXTRA_PREFIX = "prefix"
+        const val EXTRA_LANGUAGE_TAG = "language_tag"
 
         private const val CHANNEL_ID = "clearrec_recording"
         private const val NOTIF_ID = 4102
@@ -101,10 +104,12 @@ class RecordingService : Service(), SensorEventListener {
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var mediaStoreRepo: MediaStoreRepository
     private lateinit var notificationManager: NotificationManager
+    private var uiContext: Context = this
 
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var mediaRecorder: MediaRecorder? = null
+    private var recorderSurface: Surface? = null
     private var outputUri: Uri? = null
     private var outputPfd: ParcelFileDescriptor? = null
     private var outputDisplayName: String = "ClearRec.mp4"
@@ -125,6 +130,7 @@ class RecordingService : Service(), SensorEventListener {
     private var elapsedMs = 0L
     private var lastTickMs = 0L
     private var isPaused = false
+    private var isCapturingSnapshot = false
     private var videoBitrateBps = 12_000_000
     private var captureWidth = 1080
     private var captureHeight = 1920
@@ -146,13 +152,18 @@ class RecordingService : Service(), SensorEventListener {
 
         override fun onCapturedContentResize(width: Int, height: Int) {
             if (width > 0 && height > 0) {
-                virtualDisplay?.resize(width, height, captureDpi)
+                // Keep virtual display synced only when matching recorder orientation
+                val matchesOrientation = (width >= height) == (captureWidth >= captureHeight)
+                if (matchesOrientation && !isCapturingSnapshot) {
+                    runCatching { virtualDisplay?.resize(captureWidth, captureHeight, captureDpi) }
+                }
             }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
+        uiContext = this
         mediaStoreRepo = MediaStoreRepository(this)
         notificationManager = getSystemService(NotificationManager::class.java)
         ensureChannel()
@@ -172,6 +183,18 @@ class RecordingService : Service(), SensorEventListener {
         return START_NOT_STICKY
     }
 
+    private fun showToast(resId: Int) {
+        mainHandler.post {
+            Toast.makeText(applicationContext, uiContext.getString(resId), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showToastText(text: String) {
+        mainHandler.post {
+            Toast.makeText(applicationContext, text, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun handleStart(intent: Intent) {
         if (RecordingStateHolder.isRecordingActive) return
         isStopping = false
@@ -188,6 +211,9 @@ class RecordingService : Service(), SensorEventListener {
             stopSelf()
             return
         }
+
+        val langTag = intent.getStringExtra(EXTRA_LANGUAGE_TAG).orEmpty().ifBlank { "system" }
+        uiContext = LocaleHelper.wrapContext(this, langTag)
 
         val audioMode = runCatching {
             AudioSourceMode.valueOf(intent.getStringExtra(EXTRA_AUDIO_SOURCE) ?: AudioSourceMode.MIC.name)
@@ -206,9 +232,10 @@ class RecordingService : Service(), SensorEventListener {
         val micGranted = ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val camGranted = ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         val useMic = (audioMode == AudioSourceMode.MIC || audioMode == AudioSourceMode.INTERNAL_AND_MIC) && micGranted
-        val useCam = wantFacecam && camGranted
+        // Declare camera FGS type whenever permission is granted so toggling Facecam mid-recording works on Android 14+
+        val allowCamFgs = camGranted
 
-        startCompliantForeground(useMic = useMic, useCam = useCam)
+        startCompliantForeground(useMic = useMic, useCam = allowCamFgs)
 
         val resolution = runCatching {
             ResolutionOption.valueOf(intent.getStringExtra(EXTRA_RESOLUTION) ?: ResolutionOption.P1080.name)
@@ -224,13 +251,23 @@ class RecordingService : Service(), SensorEventListener {
 
         videoBitrateBps = bitrateMbps * 1_000_000
 
-        // Compute display bounds without deprecated getRealMetrics
+        // Read live display bounds and rotation via DisplayManager (no black pillarbox bars!)
         val (screenW, screenH, dpi) = queryDisplayBounds()
+        val displayRotation = getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+        val isPhysicallyLandscape = (screenW > screenH) ||
+            displayRotation == Surface.ROTATION_90 || displayRotation == Surface.ROTATION_270
+
         captureDpi = dpi
         val targetLandscape = when (orientation) {
-            OrientationMode.LANDSCAPE -> true
+            OrientationMode.LANDSCAPE -> {
+                if (!isPhysicallyLandscape) {
+                    showToast(R.string.toast_rotate_landscape)
+                }
+                isPhysicallyLandscape
+            }
             OrientationMode.PORTRAIT -> false
-            OrientationMode.AUTO -> screenW > screenH
+            OrientationMode.AUTO -> isPhysicallyLandscape
         }
         val baseShort = minOf(screenW, screenH).coerceAtLeast(480)
         val baseLong = maxOf(screenW, screenH).coerceAtLeast(640)
@@ -244,7 +281,7 @@ class RecordingService : Service(), SensorEventListener {
         outputDisplayName = "${prefix}_${stamp}.mp4"
         val uri = mediaStoreRepo.createVideoUri(outputDisplayName, "video/mp4")
         if (uri == null) {
-            RecordingStateHolder.updateState(RecordingSessionState.Error(getString(R.string.studio_capture_error)))
+            RecordingStateHolder.updateState(RecordingSessionState.Error(uiContext.getString(R.string.studio_capture_error)))
             stopSelf()
             return
         }
@@ -292,13 +329,16 @@ class RecordingService : Service(), SensorEventListener {
             recorder.prepare()
             mediaRecorder = recorder
 
+            val surface = recorder.surface
+            recorderSurface = surface
+
             virtualDisplay = projection.createVirtualDisplay(
                 "ClearRecDisplay",
                 captureWidth,
                 captureHeight,
                 captureDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                recorder.surface,
+                surface,
                 null,
                 mainHandler
             )
@@ -307,24 +347,44 @@ class RecordingService : Service(), SensorEventListener {
             acquireWakeLock()
             registerReceiversAndSensors()
 
+            RecordingStateHolder.activeServiceActions = ActiveRecordingActions(
+                pauseResume = { mainHandler.post { togglePauseResume() } },
+                stop = { mainHandler.post { stopRecording() } },
+                snapshot = { mainHandler.post { captureSnapshot() } },
+                toggleBrush = { mainHandler.post { toggleBrush() } },
+                toggleFacecam = { mainHandler.post { toggleFacecam() } }
+            )
+
             // Optional Overlays (only when SYSTEM_ALERT_WINDOW is granted)
             val canOverlay = Settings.canDrawOverlays(this)
             if (canOverlay && wantFloating && !hideFloating) {
                 floatingManager = FloatingControlManager(
-                    context = this,
-                    onPauseResume = { togglePauseResume() },
-                    onStop = { stopRecording() },
-                    onSnapshot = { captureSnapshot() },
-                    onToggleBrush = { toggleBrush() },
-                    onToggleFacecam = { toggleFacecam() },
+                    context = uiContext,
+                    onPauseResume = { mainHandler.post { togglePauseResume() } },
+                    onStop = { mainHandler.post { stopRecording() } },
+                    onSnapshot = { mainHandler.post { captureSnapshot() } },
+                    onToggleBrush = { mainHandler.post { toggleBrush() } },
+                    onToggleFacecam = { mainHandler.post { toggleFacecam() } },
                     onDismiss = { floatingManager?.hide() }
                 ).also { it.show(floatingOpacity) }
             }
-            if (canOverlay && wantFacecam && camGranted) {
-                facecamManager = FacecamOverlayManager(this).also { it.show(facecamShape) }
+            if (wantFacecam) {
+                if (!canOverlay) {
+                    showToast(R.string.toast_overlay_required)
+                } else if (!camGranted) {
+                    showToast(R.string.toast_camera_required)
+                } else {
+                    facecamManager = FacecamOverlayManager(uiContext) { err ->
+                        showToastText(err)
+                    }.also { it.show(facecamShape) }
+                }
             }
-            if (canOverlay && wantBrush) {
-                brushManager = BrushOverlayManager(this) { syncRecordingState() }.also { it.show() }
+            if (wantBrush) {
+                if (!canOverlay) {
+                    showToast(R.string.toast_overlay_required)
+                } else {
+                    brushManager = BrushOverlayManager(uiContext) { syncRecordingState() }.also { it.show() }
+                }
             }
 
             elapsedMs = 0L
@@ -335,7 +395,7 @@ class RecordingService : Service(), SensorEventListener {
         } catch (e: Exception) {
             cleanupResources(saveOutput = false)
             RecordingStateHolder.updateState(
-                RecordingSessionState.Error(e.localizedMessage ?: getString(R.string.studio_capture_error))
+                RecordingSessionState.Error(e.localizedMessage ?: uiContext.getString(R.string.studio_capture_error))
             )
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -404,63 +464,87 @@ class RecordingService : Service(), SensorEventListener {
             floatingManager?.updateStatus(text, isPaused)
             notificationManager.notify(NOTIF_ID, buildNotification(isPaused, text))
             syncRecordingState()
+        }.onFailure {
+            showToast(R.string.toast_pause_failed)
         }
     }
 
     private fun toggleBrush() {
-        if (!Settings.canDrawOverlays(this)) return
+        if (!Settings.canDrawOverlays(this)) {
+            showToast(R.string.toast_overlay_required)
+            return
+        }
         if (brushManager?.isShowing == true) {
             brushManager?.hide()
         } else {
-            brushManager = BrushOverlayManager(this) { syncRecordingState() }.also { it.show() }
+            brushManager = BrushOverlayManager(uiContext) { syncRecordingState() }.also { it.show() }
         }
         syncRecordingState()
     }
 
     private fun toggleFacecam() {
-        if (!Settings.canDrawOverlays(this)) return
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
+        if (!Settings.canDrawOverlays(this)) {
+            showToast(R.string.toast_overlay_required)
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            showToast(R.string.toast_camera_required)
+            return
+        }
         if (facecamManager?.isShowing == true) {
             facecamManager?.hide()
         } else {
-            facecamManager = FacecamOverlayManager(this).also { it.show(facecamShape) }
+            facecamManager = FacecamOverlayManager(uiContext) { err ->
+                showToastText(err)
+            }.also { it.show(facecamShape) }
         }
         syncRecordingState()
     }
 
+    /**
+     * Captures a live PNG snapshot by briefly swapping the EXISTING single VirtualDisplay's
+     * target surface (Android 14+ forbids calling createVirtualDisplay() twice per token).
+     */
     private fun captureSnapshot() {
-        val projection = mediaProjection ?: return
+        val vd = virtualDisplay ?: return
+        val recSurface = recorderSurface ?: return
+        if (isCapturingSnapshot) return
+        isCapturingSnapshot = true
+
+        val snapW = captureWidth
+        val snapH = captureHeight
         scope.launch(Dispatchers.IO) {
-            runCatching {
-                val reader = ImageReader.newInstance(captureWidth, captureHeight, PixelFormat.RGBA_8888, 2)
-                val vd = projection.createVirtualDisplay(
-                    "ClearRecSnap",
-                    captureWidth,
-                    captureHeight,
-                    captureDpi,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    reader.surface,
-                    null,
-                    mainHandler
-                )
-                delay(220L)
-                val image = reader.acquireLatestImage()
+            var reader: ImageReader? = null
+            var saved = false
+            try {
+                reader = ImageReader.newInstance(snapW, snapH, PixelFormat.RGBA_8888, 2)
+                vd.setSurface(reader.surface)
+
+                // Poll briefly until the compositor delivers a frame
+                var image: android.media.Image? = null
+                var attempts = 0
+                while (image == null && attempts < 14) {
+                    delay(50L)
+                    image = runCatching { reader.acquireLatestImage() }.getOrNull()
+                    attempts++
+                }
+
                 if (image != null) {
                     val plane = image.planes[0]
                     val buffer = plane.buffer
                     val pixelStride = plane.pixelStride
                     val rowStride = plane.rowStride
-                    val rowPadding = rowStride - pixelStride * captureWidth
-                    val bitmap = Bitmap.createBitmap(
-                        captureWidth + rowPadding / pixelStride,
-                        captureHeight,
-                        Bitmap.Config.ARGB_8888
-                    )
+                    val rowPadding = (rowStride - pixelStride * snapW).coerceAtLeast(0)
+                    val paddedWidth = snapW + (rowPadding / pixelStride)
+                    val bitmap = Bitmap.createBitmap(paddedWidth, snapH, Bitmap.Config.ARGB_8888)
                     bitmap.copyPixelsFromBuffer(buffer)
                     image.close()
 
-                    val cropped = Bitmap.createBitmap(bitmap, 0, 0, captureWidth, captureHeight)
-                    if (cropped !== bitmap) bitmap.recycle()
+                    val cropped = if (paddedWidth != snapW) {
+                        Bitmap.createBitmap(bitmap, 0, 0, snapW, snapH).also { bitmap.recycle() }
+                    } else {
+                        bitmap
+                    }
 
                     val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
                     val uri = mediaStoreRepo.createImageUri("Shot_${stamp}.png", "image/png")
@@ -470,12 +554,23 @@ class RecordingService : Service(), SensorEventListener {
                         }
                         mediaStoreRepo.finalizePending(uri)
                         RecordingStateHolder.notifySnapshotSaved()
+                        saved = true
                     }
                     cropped.recycle()
                 }
-                vd?.release()
-                reader.close()
+            } catch (_: Exception) {
+                saved = false
+            } finally {
+                // Always restore the recorder surface immediately so video continues uninterrupted
+                runCatching {
+                    if (!isStopping) {
+                        virtualDisplay?.setSurface(recSurface)
+                    }
+                }
+                runCatching { reader?.close() }
+                isCapturingSnapshot = false
             }
+            showToast(if (saved) R.string.toast_snapshot_saved else R.string.toast_snapshot_failed)
         }
     }
 
@@ -499,6 +594,7 @@ class RecordingService : Service(), SensorEventListener {
     }
 
     private fun cleanupResources(saveOutput: Boolean) {
+        RecordingStateHolder.activeServiceActions = null
         floatingManager?.hide()
         floatingManager = null
         brushManager?.hide()
@@ -510,6 +606,7 @@ class RecordingService : Service(), SensorEventListener {
 
         runCatching { virtualDisplay?.release() }
         virtualDisplay = null
+        recorderSurface = null
 
         runCatching {
             mediaRecorder?.stop()
@@ -649,7 +746,7 @@ class RecordingService : Service(), SensorEventListener {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tile_record)
             .setContentTitle(
-                getString(if (isPaused) R.string.notif_paused_title else R.string.notif_recording_title)
+                uiContext.getString(if (isPaused) R.string.notif_paused_title else R.string.notif_recording_title)
             )
             .setContentText(elapsedText)
             .setOngoing(true)
@@ -657,15 +754,16 @@ class RecordingService : Service(), SensorEventListener {
             .setContentIntent(openIntent)
             .addAction(
                 0,
-                getString(if (isPaused) R.string.studio_resume else R.string.studio_pause),
+                uiContext.getString(if (isPaused) R.string.studio_resume else R.string.studio_pause),
                 pauseIntent
             )
-            .addAction(0, getString(R.string.studio_snapshot), shotIntent)
-            .addAction(0, getString(R.string.studio_stop), stopIntent)
+            .addAction(0, uiContext.getString(R.string.studio_snapshot), shotIntent)
+            .addAction(0, uiContext.getString(R.string.studio_stop), stopIntent)
             .build()
     }
 
     override fun onDestroy() {
+        RecordingStateHolder.activeServiceActions = null
         timerJob?.cancel()
         if (!isStopping) cleanupResources(saveOutput = true)
         scope.cancel()

@@ -140,4 +140,25 @@
     <string name="overlay_brush_close">Tutup</string>
     <string name="back">Kembali</string>
     <string name="close">Tutup</string>
+    <string name="studio_preset_eco">480p Ringan</string>
+    <string name="perm_audio_routing">Haluan audio</string>
+    <string name="perm_battery_unrestricted">Kekal aktif (Bateri)</string>
+    <string name="perm_open_app_info">Info Apl</string>
+    <string name="state_on">HIDUP</string>
+    <string name="state_off">MATI</string>
+    <string name="gate_title">Benarkan Kebenaran Dahulu</string>
+    <string name="gate_subtitle">Kebenaran penting diperlukan untuk rakaman skrin, audio, butang terapung, berus dan facecam.</string>
+    <string name="gate_progress">%1$d / %2$d dibenarkan</string>
+    <string name="gate_grant_runtime">Benarkan</string>
+    <string name="gate_continue">Teruskan ke ClearRec</string>
+    <string name="badge_low_light">RENDAH · RINGAN</string>
+    <string name="badge_rec_low_mid">CADANG · RENDAH–SEDERHANA</string>
+    <string name="badge_rec_mid_high">CADANG · SEDERHANA–TINGGI</string>
+    <string name="badge_pro_high">PRO · TINGGI</string>
+    <string name="badge_rec">DISYORKAN</string>
+    <string name="badge_balanced">SEIMBANG</string>
+    <string name="badge_rec_all">CADANG · SEMUA</string>
+    <string name="badge_rec_low">CADANG · RENDAH</string>
+    <string name="badge_rec_mid">CADANG · SEDERHANA</string>
+    <string name="badge_auto">AUTO</string>
 </resources>

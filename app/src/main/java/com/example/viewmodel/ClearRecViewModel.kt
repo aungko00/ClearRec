@@ -207,6 +207,7 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
             putExtra(RecordingService.EXTRA_SHAKE_STOP, cfg.shakeToStop)
             putExtra(RecordingService.EXTRA_STOP_SCREEN_OFF, cfg.stopOnScreenOff)
             putExtra(RecordingService.EXTRA_PREFIX, cfg.filePrefix)
+            putExtra(RecordingService.EXTRA_LANGUAGE_TAG, cfg.languageTag)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ContextCompat.startForegroundService(app, intent)
@@ -216,8 +217,33 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun sendServiceAction(action: String) {
+        val active = RecordingStateHolder.activeServiceActions
+        if (active != null) {
+            when (action) {
+                RecordingService.ACTION_PAUSE_RESUME -> {
+                    active.pauseResume()
+                    return
+                }
+                RecordingService.ACTION_STOP -> {
+                    active.stop()
+                    return
+                }
+                RecordingService.ACTION_SNAPSHOT -> {
+                    active.snapshot()
+                    return
+                }
+                RecordingService.ACTION_TOGGLE_BRUSH -> {
+                    active.toggleBrush()
+                    return
+                }
+                RecordingService.ACTION_TOGGLE_FACECAM -> {
+                    active.toggleFacecam()
+                    return
+                }
+            }
+        }
         val intent = Intent(app, RecordingService::class.java).apply { this.action = action }
-        app.startService(intent)
+        runCatching { app.startService(intent) }
     }
 
     // Library actions

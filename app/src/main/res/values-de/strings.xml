@@ -140,4 +140,25 @@
     <string name="overlay_brush_close">Zu</string>
     <string name="back">Zurück</string>
     <string name="close">Schließen</string>
+    <string name="studio_preset_eco">480p Eco</string>
+    <string name="perm_audio_routing">Audio-Routing</string>
+    <string name="perm_battery_unrestricted">Hintergrund aktiv (Akku)</string>
+    <string name="perm_open_app_info">App-Info</string>
+    <string name="state_on">AN</string>
+    <string name="state_off">AUS</string>
+    <string name="gate_title">Zuerst Berechtigungen erteilen</string>
+    <string name="gate_subtitle">Erforderlich für Aufnahme, Ton, schwebenden Button, Pinsel und Facecam.</string>
+    <string name="gate_progress">%1$d / %2$d erlaubt</string>
+    <string name="gate_grant_runtime">Erlauben</string>
+    <string name="gate_continue">Weiter zu ClearRec</string>
+    <string name="badge_low_light">EINSTEIGER · LEICHT</string>
+    <string name="badge_rec_low_mid">EMPFOHLEN · LOW–MID</string>
+    <string name="badge_rec_mid_high">EMPFOHLEN · MID–HIGH</string>
+    <string name="badge_pro_high">PRO · FLAGGSCHIFF</string>
+    <string name="badge_rec">EMPFOHLEN</string>
+    <string name="badge_balanced">AUSGEWOGEN</string>
+    <string name="badge_rec_all">EMPFOHLEN · ALLE</string>
+    <string name="badge_rec_low">EMPFOHLEN · LOW</string>
+    <string name="badge_rec_mid">EMPFOHLEN · MID</string>
+    <string name="badge_auto">AUTO</string>
 </resources>

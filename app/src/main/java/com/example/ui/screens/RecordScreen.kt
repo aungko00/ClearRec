@@ -135,16 +135,22 @@ fun RecordScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .widthIn(max = 560.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
             // Minimal Studio Top Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -253,35 +259,39 @@ fun RecordScreen(
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Hero Studio Card
+            // Hero Studio Card (fits cleanly in upper area with zero scroll)
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                shape = RoundedCornerShape(26.dp),
                 color = cs.surface,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (isLive && !isPaused) cs.primary.copy(alpha = 0.5f) else extra.borderSubtle
+                    color = if (isLive && !isPaused) cs.primary.copy(alpha = 0.6f) else extra.borderSubtle
                 )
             ) {
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxSize()
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(
-                                    if (isLive && !isPaused) cs.primary.copy(alpha = 0.14f)
-                                    else cs.secondary.copy(alpha = if (extra.isDark) 0.08f else 0.05f),
+                                    if (isLive && !isPaused) cs.primary.copy(alpha = 0.16f)
+                                    else cs.secondary.copy(alpha = if (extra.isDark) 0.10f else 0.06f),
                                     Color.Transparent
                                 )
                             )
                         )
-                        .padding(horizontal = 24.dp, vertical = 28.dp)
+                        .padding(horizontal = 18.dp, vertical = 14.dp)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         // Status Badge
                         val statusText = when {
@@ -320,7 +330,7 @@ fun RecordScreen(
                             }
                         }
 
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(8.dp))
 
                         // Live Timer / Countdown Readout (JetBrains Mono tabular)
                         val primaryNumber = when (sessionState) {
@@ -334,7 +344,7 @@ fun RecordScreen(
                             color = cs.onSurface
                         )
 
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(4.dp))
 
                         // Clean spec line
                         val specText = if (sessionState is RecordingSessionState.Recording) {
@@ -346,10 +356,12 @@ fun RecordScreen(
                         Text(
                             text = specText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = cs.onSurfaceVariant
+                            color = cs.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
-                        Spacer(Modifier.height(26.dp))
+                        Spacer(Modifier.height(14.dp))
 
                         // Central Tactile Record Button
                         if (isCountdown) {
@@ -381,7 +393,7 @@ fun RecordScreen(
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(88.dp)
+                                        .size(76.dp)
                                         .testTag("stop_record_button")
                                         .clip(CircleShape)
                                         .background(cs.primary)
@@ -391,7 +403,7 @@ fun RecordScreen(
                                         imageVector = Icons.Rounded.Stop,
                                         contentDescription = stringResource(R.string.studio_stop),
                                         tint = Color.White,
-                                        modifier = Modifier.size(38.dp)
+                                        modifier = Modifier.size(34.dp)
                                     )
                                 }
                                 LiveCircleAction(
@@ -402,7 +414,7 @@ fun RecordScreen(
                                     testTag = "snapshot_live_button"
                                 )
                             }
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(10.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 val rec = sessionState as RecordingSessionState.Recording
                                 SmallPillToggle(
@@ -422,17 +434,17 @@ fun RecordScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Box(
                                     modifier = Modifier
-                                        .size(116.dp)
+                                        .size(98.dp)
                                         .scale(1.02f)
                                         .clip(CircleShape)
-                                        .background(cs.primary.copy(alpha = haloAlpha * 0.6f))
+                                        .background(cs.primary.copy(alpha = haloAlpha * 0.65f))
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .size(100.dp)
+                                        .size(86.dp)
                                         .scale(haloScale * 0.96f)
                                         .clip(CircleShape)
-                                        .background(cs.primary.copy(alpha = haloAlpha * 0.4f))
+                                        .background(cs.primary.copy(alpha = haloAlpha * 0.42f))
                                 )
                                 Surface(
                                     onClick = onStartClick,
@@ -440,7 +452,7 @@ fun RecordScreen(
                                     color = cs.primary,
                                     shadowElevation = 6.dp,
                                     modifier = Modifier
-                                        .size(86.dp)
+                                        .size(76.dp)
                                         .testTag("start_record_button")
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -448,24 +460,28 @@ fun RecordScreen(
                                             imageVector = Icons.Rounded.FiberManualRecord,
                                             contentDescription = stringResource(R.string.studio_tap_to_record),
                                             tint = Color.White,
-                                            modifier = Modifier.size(40.dp)
+                                            modifier = Modifier.size(36.dp)
                                         )
                                     }
                                 }
                             }
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(10.dp))
                             Text(
                                 text = stringResource(R.string.studio_tap_to_record),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = cs.onSurfaceVariant
+                                color = cs.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
             }
+            }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
 
+            Column(modifier = Modifier.fillMaxWidth()) {
             // Quality Presets Strip
             Row(
                 modifier = Modifier
@@ -500,7 +516,7 @@ fun RecordScreen(
                 )
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(12.dp))
 
             // Quick Controls Section
             Row(
@@ -514,8 +530,10 @@ fun RecordScreen(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
+            val stateOn = stringResource(R.string.state_on)
+            val stateOff = stringResource(R.string.state_off)
             val audioLabel = when (config.audioSource) {
                 AudioSourceMode.INTERNAL_AND_MIC -> stringResource(R.string.audio_internal_mic)
                 AudioSourceMode.INTERNAL -> stringResource(R.string.audio_internal)
@@ -528,10 +546,10 @@ fun RecordScreen(
                 else -> Icons.Outlined.Mic
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickControlTile(
                         icon = audioIcon,
@@ -546,7 +564,7 @@ fun RecordScreen(
                     QuickControlTile(
                         icon = Icons.Outlined.Layers,
                         title = stringResource(R.string.studio_floating),
-                        subtitle = if (config.floatingEnabled) "ON" else "OFF",
+                        subtitle = if (config.floatingEnabled) stateOn else stateOff,
                         active = config.floatingEnabled,
                         onClick = onToggleFloating,
                         modifier = Modifier
@@ -556,7 +574,7 @@ fun RecordScreen(
                     QuickControlTile(
                         icon = Icons.Outlined.Videocam,
                         title = stringResource(R.string.studio_facecam),
-                        subtitle = if (config.facecamEnabled) "ON" else "OFF",
+                        subtitle = if (config.facecamEnabled) stateOn else stateOff,
                         active = config.facecamEnabled,
                         onClick = onToggleFacecam,
                         modifier = Modifier
@@ -566,12 +584,12 @@ fun RecordScreen(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickControlTile(
                         icon = Icons.Outlined.Brush,
                         title = stringResource(R.string.studio_brush),
-                        subtitle = if (config.brushEnabled) "ON" else "OFF",
+                        subtitle = if (config.brushEnabled) stateOn else stateOff,
                         active = config.brushEnabled,
                         onClick = onToggleBrush,
                         modifier = Modifier
@@ -581,7 +599,7 @@ fun RecordScreen(
                     QuickControlTile(
                         icon = Icons.Outlined.Timer,
                         title = stringResource(R.string.studio_countdown),
-                        subtitle = if (config.countdownSec == 0) "OFF" else "${config.countdownSec}s",
+                        subtitle = if (config.countdownSec == 0) stateOff else "${config.countdownSec}s",
                         active = config.countdownSec > 0,
                         onClick = onCycleCountdown,
                         modifier = Modifier
@@ -591,7 +609,7 @@ fun RecordScreen(
                     QuickControlTile(
                         icon = Icons.Outlined.AutoAwesome,
                         title = stringResource(R.string.studio_watermark),
-                        subtitle = if (config.watermarkEnabled) "ON" else "OFF",
+                        subtitle = if (config.watermarkEnabled) stateOn else stateOff,
                         active = config.watermarkEnabled,
                         onClick = onToggleWatermark,
                         modifier = Modifier
@@ -600,8 +618,9 @@ fun RecordScreen(
                     )
                 }
             }
+            }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(4.dp))
         }
     }
 }
@@ -654,12 +673,12 @@ private fun QuickControlTile(
             1.dp,
             if (active) cs.secondary.copy(alpha = 0.55f) else extra.borderSubtle
         ),
-        modifier = modifier.height(86.dp)
+        modifier = modifier.height(70.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.Start
         ) {

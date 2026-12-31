@@ -63,7 +63,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -80,6 +82,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.AudioSourceMode
 import com.example.data.FacecamShape
@@ -89,6 +94,7 @@ import com.example.data.ResolutionOption
 import com.example.data.SupportedLanguages
 import com.example.ui.theme.LocalClearRecColors
 import com.example.ui.theme.ThemeMode
+import com.example.util.safeStartActivity
 
 private enum class BadgeTone {
     RECOMMENDED,
@@ -143,96 +149,84 @@ fun SettingsScreen(
         SupportedLanguages.firstOrNull { it.tag == config.languageTag } ?: SupportedLanguages.first()
     }
 
-    // Tiered options matching Low / Mid / High phone recommendations
-    val resolutionOptions = remember {
-        listOf(
-            TierOption(
-                ResolutionOption.P480, "480p (SD)", "LOW PHONE · ULTRA LIGHT", BadgeTone.LIGHT,
-                "Best for 2–3 GB RAM phones, minimal heat & tiny file size."
-            ),
-            TierOption(
-                ResolutionOption.P720, "720p (HD)", "RECOMMENDED · LOW–MID", BadgeTone.RECOMMENDED,
-                "Smooth & crisp default for everyday recording without lag."
-            ),
-            TierOption(
-                ResolutionOption.P1080, "1080p (Full HD)", "RECOMMENDED · MID–HIGH", BadgeTone.BALANCED,
-                "Sharp balanced detail for tutorials, social clips & gaming."
-            ),
-            TierOption(
-                ResolutionOption.P1440, "1440p (2K)", "PRO · HIGH PHONE", BadgeTone.PRO,
-                "Maximum sharpness for flagship chipsets with plenty of storage."
-            )
+    // Fully localized Low / Mid / High phone recommendation options
+    val resolutionOptions = listOf(
+        TierOption(
+            ResolutionOption.P480, "480p (SD)", stringResource(R.string.badge_low_light), BadgeTone.LIGHT,
+            stringResource(R.string.desc_res_480)
+        ),
+        TierOption(
+            ResolutionOption.P720, "720p (HD)", stringResource(R.string.badge_rec_low_mid), BadgeTone.RECOMMENDED,
+            stringResource(R.string.desc_res_720)
+        ),
+        TierOption(
+            ResolutionOption.P1080, "1080p (Full HD)", stringResource(R.string.badge_rec_mid_high), BadgeTone.BALANCED,
+            stringResource(R.string.desc_res_1080)
+        ),
+        TierOption(
+            ResolutionOption.P1440, "1440p (2K)", stringResource(R.string.badge_pro_high), BadgeTone.PRO,
+            stringResource(R.string.desc_res_1440)
         )
-    }
+    )
 
-    val fpsOptions = remember {
-        listOf(
-            TierOption(24, "24 FPS", "LOW · BATTERY SAVER", BadgeTone.LIGHT, "Lightest load for older phones and long lectures."),
-            TierOption(30, "30 FPS", "RECOMMENDED · LOW–MID", BadgeTone.RECOMMENDED, "Standard smooth playback with low CPU & battery use."),
-            TierOption(60, "60 FPS", "BALANCED · MID–HIGH", BadgeTone.BALANCED, "Fluid motion ideal for games and scrolling demos."),
-            TierOption(90, "90 FPS", "PRO · HIGH PHONE", BadgeTone.PRO, "Extra-smooth capture on 90Hz+ displays."),
-            TierOption(120, "120 FPS", "ULTRA · FLAGSHIP", BadgeTone.PRO, "Top-tier frame rate for flagship gaming phones only.")
-        )
-    }
+    val fpsOptions = listOf(
+        TierOption(24, "24 FPS", stringResource(R.string.badge_low_battery), BadgeTone.LIGHT, stringResource(R.string.desc_fps_24)),
+        TierOption(30, "30 FPS", stringResource(R.string.badge_rec_low_mid), BadgeTone.RECOMMENDED, stringResource(R.string.desc_fps_30)),
+        TierOption(60, "60 FPS", stringResource(R.string.badge_bal_mid_high), BadgeTone.BALANCED, stringResource(R.string.desc_fps_60)),
+        TierOption(90, "90 FPS", stringResource(R.string.badge_pro_high), BadgeTone.PRO, stringResource(R.string.desc_fps_90)),
+        TierOption(120, "120 FPS", stringResource(R.string.badge_ultra_flagship), BadgeTone.PRO, stringResource(R.string.desc_fps_120))
+    )
 
-    val bitrateOptions = remember {
-        listOf(
-            TierOption(2, "2 Mbps", "LOW · TINY FILE", BadgeTone.LIGHT, "Best paired with 480p for minimal storage usage."),
-            TierOption(4, "4 Mbps", "RECOMMENDED · LOW", BadgeTone.RECOMMENDED, "Clean small files for 480p / 720p on budget devices."),
-            TierOption(8, "8 Mbps", "RECOMMENDED · MID", BadgeTone.RECOMMENDED, "Balanced crispness for 1080p @ 30 FPS."),
-            TierOption(12, "12 Mbps", "BALANCED · MID–HIGH", BadgeTone.BALANCED, "Great clarity for 1080p @ 60 FPS gameplay."),
-            TierOption(16, "16 Mbps", "PRO · HIGH", BadgeTone.PRO, "Rich detail for fast action & text-heavy tutorials."),
-            TierOption(24, "24 Mbps", "ULTRA · FLAGSHIP", BadgeTone.PRO, "Near-lossless capture for 1440p editing workflows.")
-        )
-    }
+    val bitrateOptions = listOf(
+        TierOption(2, "2 Mbps", stringResource(R.string.badge_low_tiny), BadgeTone.LIGHT, stringResource(R.string.desc_br_2)),
+        TierOption(4, "4 Mbps", stringResource(R.string.badge_rec_low), BadgeTone.RECOMMENDED, stringResource(R.string.desc_br_4)),
+        TierOption(8, "8 Mbps", stringResource(R.string.badge_rec_mid), BadgeTone.RECOMMENDED, stringResource(R.string.desc_br_8)),
+        TierOption(12, "12 Mbps", stringResource(R.string.badge_bal_mid_high), BadgeTone.BALANCED, stringResource(R.string.desc_br_12)),
+        TierOption(16, "16 Mbps", stringResource(R.string.badge_pro_high), BadgeTone.PRO, stringResource(R.string.desc_br_16)),
+        TierOption(24, "24 Mbps", stringResource(R.string.badge_ultra_flagship), BadgeTone.PRO, stringResource(R.string.desc_br_24))
+    )
 
-    val codecOptions = remember {
-        listOf(
-            TierOption(false, "H.264 (AVC)", "RECOMMENDED · ALL PHONES", BadgeTone.RECOMMENDED, "Widest compatibility & smoothest hardware encoding on Low–High phones."),
-            TierOption(true, "HEVC (H.265)", "PRO · MID–HIGH", BadgeTone.PRO, "Smaller file size at same quality. Best on newer chipsets.")
-        )
-    }
+    val codecOptions = listOf(
+        TierOption(false, "H.264 (AVC)", stringResource(R.string.badge_rec_all), BadgeTone.RECOMMENDED, stringResource(R.string.desc_codec_h264)),
+        TierOption(true, "HEVC (H.265)", stringResource(R.string.badge_pro_mid_high), BadgeTone.PRO, stringResource(R.string.desc_codec_hevc))
+    )
 
     val orientationOptions = listOf(
-        TierOption(OrientationMode.AUTO, stringResource(R.string.settings_orientation_auto), "RECOMMENDED", BadgeTone.RECOMMENDED, "Matches your screen rotation when recording starts."),
-        TierOption(OrientationMode.PORTRAIT, stringResource(R.string.settings_orientation_portrait), "SOCIAL · REELS", BadgeTone.BALANCED, "Locks vertical 9:16 layout for tutorials, TikTok & Shorts."),
-        TierOption(OrientationMode.LANDSCAPE, stringResource(R.string.settings_orientation_landscape), "GAMING · YOUTUBE", BadgeTone.PRO, "Locks horizontal 16:9 widescreen capture.")
+        TierOption(OrientationMode.AUTO, stringResource(R.string.settings_orientation_auto), stringResource(R.string.badge_rec), BadgeTone.RECOMMENDED, stringResource(R.string.desc_ori_auto)),
+        TierOption(OrientationMode.PORTRAIT, stringResource(R.string.settings_orientation_portrait), stringResource(R.string.badge_social_reels), BadgeTone.BALANCED, stringResource(R.string.desc_ori_portrait)),
+        TierOption(OrientationMode.LANDSCAPE, stringResource(R.string.settings_orientation_landscape), stringResource(R.string.badge_gaming_wide), BadgeTone.PRO, stringResource(R.string.desc_ori_landscape))
     )
 
     val audioSourceOptions = listOf(
-        TierOption(AudioSourceMode.MIC, stringResource(R.string.audio_mic), "RECOMMENDED · ALL", BadgeTone.RECOMMENDED, "Captures clear voice narration on all Android versions."),
-        TierOption(AudioSourceMode.INTERNAL_AND_MIC, stringResource(R.string.audio_internal_mic), "MID–HIGH · GAMING", BadgeTone.BALANCED, "Combines game/app sound with your commentary mic."),
-        TierOption(AudioSourceMode.INTERNAL, stringResource(R.string.audio_internal), "CLEAN APP AUDIO", BadgeTone.BALANCED, "Records only device audio without background noise."),
-        TierOption(AudioSourceMode.MUTE, stringResource(R.string.audio_mute), "LOW · SILENT", BadgeTone.LIGHT, "Zero audio overhead and smallest output size.")
+        TierOption(AudioSourceMode.MIC, stringResource(R.string.audio_mic), stringResource(R.string.badge_rec_all), BadgeTone.RECOMMENDED, stringResource(R.string.desc_audio_mic)),
+        TierOption(AudioSourceMode.INTERNAL_AND_MIC, stringResource(R.string.audio_internal_mic), stringResource(R.string.badge_mid_high_game), BadgeTone.BALANCED, stringResource(R.string.desc_audio_both)),
+        TierOption(AudioSourceMode.INTERNAL, stringResource(R.string.audio_internal), stringResource(R.string.badge_clean_audio), BadgeTone.BALANCED, stringResource(R.string.desc_audio_internal)),
+        TierOption(AudioSourceMode.MUTE, stringResource(R.string.audio_mute), stringResource(R.string.badge_low_silent), BadgeTone.LIGHT, stringResource(R.string.desc_audio_mute))
     )
 
-    val audioBitrateOptions = remember {
-        listOf(
-            TierOption(64, "64 kbps", "LOW · VOICE", BadgeTone.LIGHT, "Light mono-friendly bitrate for spoken notes."),
-            TierOption(128, "128 kbps", "RECOMMENDED · ALL", BadgeTone.RECOMMENDED, "Crisp stereo voice & music with minimal file weight."),
-            TierOption(192, "192 kbps", "BALANCED · MID–HIGH", BadgeTone.BALANCED, "Cleaner highs for gaming SFX and music playback."),
-            TierOption(256, "256 kbps", "PRO · STUDIO", BadgeTone.PRO, "Maximum AAC fidelity for flagship audio editing.")
-        )
-    }
+    val audioBitrateOptions = listOf(
+        TierOption(64, "64 kbps", stringResource(R.string.badge_low_voice), BadgeTone.LIGHT, stringResource(R.string.desc_ab_64)),
+        TierOption(128, "128 kbps", stringResource(R.string.badge_rec_all), BadgeTone.RECOMMENDED, stringResource(R.string.desc_ab_128)),
+        TierOption(192, "192 kbps", stringResource(R.string.badge_bal_mid_high), BadgeTone.BALANCED, stringResource(R.string.desc_ab_192)),
+        TierOption(256, "256 kbps", stringResource(R.string.badge_pro_studio), BadgeTone.PRO, stringResource(R.string.desc_ab_256))
+    )
 
-    val countdownOptions = remember {
-        listOf(
-            TierOption(0, "Off (0s)", "INSTANT", BadgeTone.LIGHT, "Starts recording immediately after system consent."),
-            TierOption(3, "3 Seconds", "RECOMMENDED", BadgeTone.RECOMMENDED, "Perfect buffer to switch into your app before capture."),
-            TierOption(5, "5 Seconds", "BALANCED", BadgeTone.BALANCED, "Extra time to frame games or presentations."),
-            TierOption(10, "10 Seconds", "LONG PREP", BadgeTone.PRO, "Ideal for complex tutorial setups.")
-        )
-    }
+    val countdownOptions = listOf(
+        TierOption(0, stringResource(R.string.state_off) + " (0s)", stringResource(R.string.badge_instant), BadgeTone.LIGHT, stringResource(R.string.desc_cd_0)),
+        TierOption(3, "3s", stringResource(R.string.badge_rec), BadgeTone.RECOMMENDED, stringResource(R.string.desc_cd_3)),
+        TierOption(5, "5s", stringResource(R.string.badge_balanced), BadgeTone.BALANCED, stringResource(R.string.desc_cd_5)),
+        TierOption(10, "10s", stringResource(R.string.badge_long_prep), BadgeTone.PRO, stringResource(R.string.desc_cd_10))
+    )
 
     val facecamShapeOptions = listOf(
-        TierOption(FacecamShape.CIRCLE, stringResource(R.string.settings_facecam_circle), "RECOMMENDED", BadgeTone.RECOMMENDED, "Classic compact bubble that hides less game UI."),
-        TierOption(FacecamShape.ROUNDED_SQUARE, stringResource(R.string.settings_facecam_square), "WIDE VIEW", BadgeTone.BALANCED, "Shows more shoulder/frame width for face tutorials.")
+        TierOption(FacecamShape.CIRCLE, stringResource(R.string.settings_facecam_circle), stringResource(R.string.badge_rec), BadgeTone.RECOMMENDED, stringResource(R.string.desc_fc_circle)),
+        TierOption(FacecamShape.ROUNDED_SQUARE, stringResource(R.string.settings_facecam_square), stringResource(R.string.badge_wide_view), BadgeTone.BALANCED, stringResource(R.string.desc_fc_square))
     )
 
     val themeOptions = listOf(
-        TierOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), "RECOMMENDED · OLED", BadgeTone.RECOMMENDED, "Easy on the eyes and saves battery on AMOLED screens."),
-        TierOption(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), "DAYLIGHT", BadgeTone.BALANCED, "Crisp high-contrast porcelain theme for bright outdoors."),
-        TierOption(ThemeMode.SYSTEM, stringResource(R.string.settings_theme_system), "AUTO", BadgeTone.LIGHT, "Follows your phone's dark/light schedule automatically.")
+        TierOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), stringResource(R.string.badge_rec_oled), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_dark)),
+        TierOption(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), stringResource(R.string.badge_daylight), BadgeTone.BALANCED, stringResource(R.string.desc_theme_light)),
+        TierOption(ThemeMode.SYSTEM, stringResource(R.string.settings_theme_system), stringResource(R.string.badge_auto), BadgeTone.LIGHT, stringResource(R.string.desc_theme_system))
     )
 
     Column(
@@ -461,14 +455,14 @@ fun SettingsScreen(
             onDismiss = { showPermissionsDialog = false },
             onRequestOverlay = {
                 val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
-                ctx.startActivity(intent)
+                ctx.safeStartActivity(intent)
             },
             onRequestMic = onRequestMicPermission,
             onRequestCam = onRequestCamPermission,
             onRequestNotif = onRequestNotifPermission,
             onOpenAppInfo = {
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
-                ctx.startActivity(intent)
+                ctx.safeStartActivity(intent)
             }
         )
     }
@@ -631,27 +625,27 @@ private fun <T> RecommendedDropdownCard(
 private fun RecommendationPill(text: String, tone: BadgeTone, modifier: Modifier = Modifier) {
     val extra = LocalClearRecColors.current
     val accent = when (tone) {
-        BadgeTone.RECOMMENDED -> if (extra.isDark) Color(0xFF34D399) else Color(0xFF059669)
-        BadgeTone.BALANCED -> if (extra.isDark) Color(0xFF22D3EE) else Color(0xFF0891B2)
-        BadgeTone.PRO -> if (extra.isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-        BadgeTone.LIGHT -> if (extra.isDark) Color(0xFFA3E635) else Color(0xFF4D7C0F)
+        BadgeTone.RECOMMENDED -> if (extra.isDark) Color(0xFF4ADE80) else Color(0xFF047857)
+        BadgeTone.BALANCED -> if (extra.isDark) Color(0xFF38BDF8) else Color(0xFF0369A1)
+        BadgeTone.PRO -> if (extra.isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
+        BadgeTone.LIGHT -> if (extra.isDark) Color(0xFFBEF264) else Color(0xFF3F6212)
     }
     Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = accent.copy(alpha = if (extra.isDark) 0.16f else 0.12f),
-        border = BorderStroke(0.8.dp, accent.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(7.dp),
+        color = accent.copy(alpha = if (extra.isDark) 0.22f else 0.14f),
+        border = BorderStroke(1.dp, accent.copy(alpha = if (extra.isDark) 0.72f else 0.60f)),
         modifier = modifier
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp
+                letterSpacing = 0.25.sp
             ),
             color = accent,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
@@ -818,13 +812,32 @@ private fun PermissionsHealthDialog(
     onOpenAppInfo: () -> Unit
 ) {
     val ctx = LocalContext.current
-    val overlayOk = Settings.canDrawOverlays(ctx)
-    val micOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    val camOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-    val notifOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-    } else true
-    val audioRoutingOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.MODIFY_AUDIO_SETTINGS) == PackageManager.PERMISSION_GRANTED
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var tick by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) tick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val overlayOk = remember(tick, ctx) { Settings.canDrawOverlays(ctx) }
+    val micOk = remember(tick, ctx) {
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    }
+    val camOk = remember(tick, ctx) {
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    }
+    val notifOk = remember(tick, ctx) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else true
+    }
+    val audioRoutingOk = remember(tick, ctx) {
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.MODIFY_AUDIO_SETTINGS) == PackageManager.PERMISSION_GRANTED
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,

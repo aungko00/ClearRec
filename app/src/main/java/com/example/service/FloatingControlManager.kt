@@ -29,6 +29,8 @@ class FloatingControlManager(
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var rootView: LinearLayout? = null
     private var params: WindowManager.LayoutParams? = null
+    private var badgeView: TextView? = null
+    private var pauseBtnView: TextView? = null
     private var expanded = false
     private var isPaused = false
     private var elapsedLabel = "00:00"
@@ -76,9 +78,16 @@ class FloatingControlManager(
 
     fun updateStatus(elapsedText: String, paused: Boolean) {
         elapsedLabel = elapsedText
+        val pauseChanged = isPaused != paused
         isPaused = paused
-        if (rootView != null) {
-            renderContent()
+        val badge = badgeView
+        if (rootView != null && badge != null) {
+            // Update in-place so buttons keep receiving touch events cleanly!
+            badge.text = if (expanded) elapsedLabel else "● $elapsedLabel"
+            badge.setTextColor(if (isPaused) Color.parseColor("#FCD34D") else Color.parseColor("#FF4254"))
+            if (pauseChanged) {
+                pauseBtnView?.text = if (isPaused) "▶" else "⏸"
+            }
         }
     }
 
@@ -94,19 +103,21 @@ class FloatingControlManager(
         val dp = { v: Int -> (v * density).toInt() }
 
         container.removeAllViews()
+        pauseBtnView = null
         container.background = GradientDrawable().apply {
-            setColor(Color.argb(238, 18, 22, 30))
+            setColor(Color.argb(242, 18, 22, 30))
             cornerRadius = dp(28).toFloat()
-            setStroke(dp(1), Color.argb(120, 255, 59, 78))
+            setStroke(dp(1), Color.argb(145, 255, 66, 84))
         }
         container.setPadding(dp(if (expanded) 10 else 6), dp(6), dp(if (expanded) 10 else 6), dp(6))
 
         val badge = TextView(context).apply {
             text = if (expanded) elapsedLabel else "● $elapsedLabel"
-            setTextColor(if (isPaused) Color.parseColor("#FBBF24") else Color.parseColor("#FF3B4E"))
-            textSize = 12f
-            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setTextColor(if (isPaused) Color.parseColor("#FCD34D") else Color.parseColor("#FF4254"))
+            textSize = 12.5f
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
+        badgeView = badge
 
         var initX = 0
         var initY = 0
@@ -151,16 +162,18 @@ class FloatingControlManager(
         container.addView(badge)
 
         if (expanded) {
-            fun addBtn(symbol: String, tintHex: String, action: () -> Unit) {
+            fun addBtn(symbol: String, tintHex: String, action: () -> Unit): TextView {
                 val tv = TextView(context).apply {
                     text = symbol
                     setTextColor(Color.WHITE)
-                    textSize = 13f
+                    textSize = 14f
                     gravity = Gravity.CENTER
-                    setPadding(dp(9), dp(5), dp(9), dp(5))
+                    minimumWidth = dp(34)
+                    minimumHeight = dp(34)
+                    setPadding(dp(9), dp(6), dp(9), dp(6))
                     background = GradientDrawable().apply {
                         setColor(Color.parseColor(tintHex))
-                        cornerRadius = dp(16).toFloat()
+                        cornerRadius = dp(17).toFloat()
                     }
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -169,14 +182,15 @@ class FloatingControlManager(
                     setOnClickListener { action() }
                 }
                 container.addView(tv)
+                return tv
             }
 
-            addBtn(if (isPaused) "▶" else "⏸", "#2A303E") { onPauseResume() }
-            addBtn("⏹", "#FF3B4E") { onStop() }
-            addBtn("📷", "#2A303E") { onSnapshot() }
-            addBtn("✎", "#2A303E") { onToggleBrush() }
-            addBtn("◉", "#2A303E") { onToggleFacecam() }
-            addBtn("×", "#1F2430") {
+            pauseBtnView = addBtn(if (isPaused) "▶" else "⏸", "#2B3447") { onPauseResume() }
+            addBtn("⏹", "#FF4254") { onStop() }
+            addBtn("📷", "#2B3447") { onSnapshot() }
+            addBtn("✎", "#2B3447") { onToggleBrush() }
+            addBtn("◉", "#2B3447") { onToggleFacecam() }
+            addBtn("×", "#1F2634") {
                 expanded = false
                 onDismiss()
             }
@@ -186,6 +200,8 @@ class FloatingControlManager(
     fun hide() {
         rootView?.let { runCatching { windowManager.removeView(it) } }
         rootView = null
+        badgeView = null
+        pauseBtnView = null
         params = null
     }
 }

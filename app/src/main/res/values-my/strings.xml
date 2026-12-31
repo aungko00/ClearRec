@@ -152,4 +152,93 @@
     <string name="overlay_brush_close">ပိတ်</string>
     <string name="back">နောက်သို့</string>
     <string name="close">ပိတ်</string>
+    <string name="state_on">ဖွင့်</string>
+    <string name="state_off">ပိတ်</string>
+
+    <!-- Permission Gate -->
+    <string name="gate_title">ခွင့်ပြုချက်များ အရင်ပေးပါ</string>
+    <string name="gate_subtitle">မျက်နှာပြင်မှတ်တမ်းတင်ခြင်း၊ အသံ၊ ဘောလုံး၊ ဘရပ်ရှ်နှင့် Facecam တို့ အပြည့်အဝအလုပ်လုပ်ရန် အောက်ပါခွင့်ပြုချက်များကို ဖွင့်ပေးပါ။</string>
+    <string name="gate_progress">%1$d / %2$d ခွင့်ပြုပြီး</string>
+    <string name="gate_grant_runtime">ခွင့်ပြုချက် တောင်းမည်</string>
+    <string name="gate_continue">ClearRec သို့ ဝင်မည်</string>
+    <string name="gate_notif_desc">မှတ်နေစဉ် Pause၊ Snapshot နှင့် Stop ခလုတ်များ ပြသပေးမည်။</string>
+    <string name="gate_mic_desc">အသံနှင့် စကားပြောမှတ်တမ်းကို ကြည်လင်စွာ ဖမ်းယူမည်။</string>
+    <string name="gate_cam_desc">ရွှေ့ပြောင်းနိုင်သော Facecam ကင်မရာဝိုင်းကို ဖွင့်နိုင်မည်။</string>
+    <string name="gate_overlay_desc">Floating ဘောလုံး၊ Brush နှင့် Facecam အတွက် မဖြစ်မနေ လိုအပ်သည်။</string>
+
+    <!-- Action Feedback Toasts -->
+    <string name="toast_snapshot_saved">ဓာတ်ပုံကို Pictures/ClearRec တွင် သိမ်းပြီးပါပြီ</string>
+    <string name="toast_snapshot_failed">ဓာတ်ပုံ ရိုက်ယူ၍ မရပါ</string>
+    <string name="toast_overlay_required">"အခြား App ပေါ်တွင် ပြသခွင့်" ကို အရင်ဖွင့်ပါ</string>
+    <string name="toast_camera_required">Facecam အတွက် ကင်မရာခွင့်ပြုချက် ဖွင့်ပါ</string>
+    <string name="toast_rotate_landscape">Landscape အပြည့်မှတ်ရန် ဖုန်းကို အလျားလိုက်လှည့်ပါ</string>
+    <string name="toast_pause_failed">ခဏရပ်၍ မရသေးပါ</string>
+
+    <!-- Recommendation Badges -->
+    <string name="badge_low_light">ဖုန်းနိမ့် · ပေါ့ပါး</string>
+    <string name="badge_rec_low_mid">အကြံပြု · နိမ့်–အလတ်</string>
+    <string name="badge_rec_mid_high">အကြံပြု · အလတ်–မြင့်</string>
+    <string name="badge_pro_high">PRO · ဖုန်းမြင့်</string>
+    <string name="badge_low_battery">နိမ့် · ဘက်ထရီချွေတာ</string>
+    <string name="badge_bal_mid_high">မျှတ · အလတ်–မြင့်</string>
+    <string name="badge_ultra_flagship">အမြင့်ဆုံး · Flagship</string>
+    <string name="badge_low_tiny">နိမ့် · ဖိုင်အသေး</string>
+    <string name="badge_rec_low">အကြံပြု · ဖုန်းနိမ့်</string>
+    <string name="badge_rec_mid">အကြံပြု · ဖုန်းအလတ်</string>
+    <string name="badge_rec_all">အကြံပြု · အားလုံး</string>
+    <string name="badge_pro_mid_high">PRO · အလတ်–မြင့်</string>
+    <string name="badge_rec">အကြံပြု</string>
+    <string name="badge_social_reels">ဆိုရှယ် · Reels</string>
+    <string name="badge_gaming_wide">ဂိမ်း · အကျယ်</string>
+    <string name="badge_mid_high_game">အလတ်–မြင့် · ဂိမ်း</string>
+    <string name="badge_clean_audio">App အသံသီးသန့်</string>
+    <string name="badge_low_silent">နိမ့် · အသံမပါ</string>
+    <string name="badge_low_voice">နိမ့် · စကားပြော</string>
+    <string name="badge_pro_studio">PRO · စတူဒီယို</string>
+    <string name="badge_instant">ချက်ချင်း</string>
+    <string name="badge_balanced">မျှတ</string>
+    <string name="badge_long_prep">ပြင်ဆင်ချိန်ရှည်</string>
+    <string name="badge_wide_view">မြင်ကွင်းကျယ်</string>
+    <string name="badge_rec_oled">အကြံပြု · OLED</string>
+    <string name="badge_daylight">နေ့အလင်း</string>
+    <string name="badge_auto">အလိုအလျောက်</string>
+
+    <!-- Option Descriptions -->
+    <string name="desc_res_480">RAM 2–3 GB ဖုန်းနိမ့်များအတွက် အပူမတက်ဘဲ ဖိုင်အလွန်သေးပါသည်။</string>
+    <string name="desc_res_720">နေ့စဉ်မှတ်တမ်းတင်ရန် မထစ်ဘဲ ကြည်လင်သော အကြံပြုအရည်အသွေး။</string>
+    <string name="desc_res_1080">သင်ခန်းစာ၊ ဆိုရှယ်ဗီဒီယိုနှင့် ဂိမ်းအတွက် ပြတ်သားမျှတသည်။</string>
+    <string name="desc_res_1440">ဖုန်းအမြင့်နှင့် Storage များသူများအတွက် အမြင့်ဆုံးကြည်လင်မှု။</string>
+    <string name="desc_fps_24">ဖုန်းအဟောင်းနှင့် သင်ခန်းစာအရှည်များအတွက် အပေါ့ပါးဆုံး။</string>
+    <string name="desc_fps_30">ဘက်ထရီနှင့် CPU ချွေတာပြီး ပုံမှန်ချောမွေ့စွာ ဖွင့်ကြည့်နိုင်သည်။</string>
+    <string name="desc_fps_60">ဂိမ်းကစားပုံနှင့် လှုပ်ရှားမှုများအတွက် အလွန်ချောမွေ့သည်။</string>
+    <string name="desc_fps_90">90Hz+ မျက်နှာပြင်မြင့် ဖုန်းများအတွက် ပိုမိုချောမွေ့သည်။</string>
+    <string name="desc_fps_120">Flagship ဂိမ်းဖုန်းများအတွက်သာ အမြင့်ဆုံး Frame Rate။</string>
+    <string name="desc_br_2">480p နှင့်တွဲသုံးပါက Storage အနည်းဆုံးသာ ကုန်ကျသည်။</string>
+    <string name="desc_br_4">480p / 720p အတွက် ဖိုင်သေးပြီး သပ်ရပ်သော အရည်အသွေး။</string>
+    <string name="desc_br_8">1080p @ 30 FPS အတွက် အကောင်းဆုံးမျှတသော Bitrate။</string>
+    <string name="desc_br_12">1080p @ 60 FPS ဂိမ်းမှတ်တမ်းအတွက် ကြည်လင်ပြတ်သားသည်။</string>
+    <string name="desc_br_16">လှုပ်ရှားမှုမြန်နှင့် စာသားပါသင်ခန်းစာများအတွက် အသေးစိတ်ကြည်။</string>
+    <string name="desc_br_24">1440p တည်းဖြတ်ရန် အမြင့်ဆုံးနီးပါး ကြည်လင်မှု။</string>
+    <string name="desc_codec_h264">ဖုန်းအားလုံးနှင့် အဆင်ပြေဆုံးနှင့် မထစ်ဆုံး Codec ဖြစ်သည်။</string>
+    <string name="desc_codec_hevc">ဖုန်းအသစ်များတွင် အရည်အသွေးတူပြီး ဖိုင်ဆိုဒ်ပိုသေးသည်။</string>
+    <string name="desc_ori_auto">လက်ရှိဖုန်းမျက်နှာပြင် အနေအထားအတိုင်း အလိုအလျောက်မှတ်မည်။</string>
+    <string name="desc_ori_portrait">Reels နှင့် သင်ခန်းစာများအတွက် 9:16 ဒေါင်လိုက်ထိန်းမည်။</string>
+    <string name="desc_ori_landscape">ဖုန်းကို အလျားလိုက်လှည့်ထားချိန် ဘောင်မည်းမပါဘဲ အကျယ်မှတ်မည်။</string>
+    <string name="desc_audio_mic">Android ဗားရှင်းအားလုံးတွင် စကားပြောအသံ ကြည်လင်စွာဖမ်းမည်။</string>
+    <string name="desc_audio_both">App/ဂိမ်းအသံနှင့် မိုက်အသံ နှစ်မျိုးလုံး ပေါင်းစပ်မှတ်မည်။</string>
+    <string name="desc_audio_internal">ဘေးပတ်ဝန်းကျင်ဆူညံသံမပါဘဲ စက်အသံသီးသန့် မှတ်မည်။</string>
+    <string name="desc_audio_mute">အသံမပါဘဲ ဖိုင်အသေးဆုံးနှင့် အပေါ့ပါးဆုံး မှတ်မည်။</string>
+    <string name="desc_ab_64">စကားပြောမှတ်စုများအတွက် ပေါ့ပါးသော အသံအရည်အသွေး။</string>
+    <string name="desc_ab_128">စကားပြောနှင့် သီချင်းအတွက် ကြည်လင်ပြီး ဖိုင်မကြီးပါ။</string>
+    <string name="desc_ab_192">ဂိမ်းအသံနှင့် သီချင်းအတွက် ပိုမိုပြတ်သားသော အသံ။</string>
+    <string name="desc_ab_256">အမြင့်ဆုံး စတူဒီယိုအသံ AAC အရည်အသွေး။</string>
+    <string name="desc_cd_0">ခွင့်ပြုပြီးသည်နှင့် ချက်ချင်း စတင်မှတ်တမ်းတင်မည်။</string>
+    <string name="desc_cd_3">အခြား App သို့ပြောင်းရန် အကောင်းဆုံး ပြင်ဆင်ချိန်။</string>
+    <string name="desc_cd_5">ဂိမ်းနှင့် တင်ပြချက်များအတွက် အချိန်ပိုပြင်ဆင်နိုင်သည်။</string>
+    <string name="desc_cd_10">ရှုပ်ထွေးသော သင်ခန်းစာများအတွက် အချိန်အရှည်ဆုံး။</string>
+    <string name="desc_fc_circle">ဂိမ်းခလုတ်များ မဖုံးအောင် ကျစ်လျစ်သော အဝိုင်းပုံစံ။</string>
+    <string name="desc_fc_square">မျက်နှာနှင့် နောက်ခံပိုမြင်ရသော ထောင့်ဝိုင်းပုံစံ။</string>
+    <string name="desc_theme_dark">မျက်စိအေးပြီး AMOLED ဖုန်းဘက်ထရီချွေတာသည့် အနက်ရောင်။</string>
+    <string name="desc_theme_light">နေ့အလင်းတွင် စာသားပြတ်သားထင်ရှားသည့် အဖြူရောင်။</string>
+    <string name="desc_theme_system">ဖုန်းစနစ်၏ Dark/Light အချိန်အတိုင်း အလိုအလျောက်ပြောင်းမည်။</string>
 </resources>

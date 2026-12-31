@@ -140,4 +140,25 @@
     <string name="overlay_brush_close">Cerrar</string>
     <string name="back">Atrás</string>
     <string name="close">Cerrar</string>
+    <string name="studio_preset_eco">480p Eco</string>
+    <string name="perm_audio_routing">Audio y auriculares</string>
+    <string name="perm_battery_unrestricted">Mantener activo (Batería)</string>
+    <string name="perm_open_app_info">Info App</string>
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+    <string name="gate_title">Concede permisos primero</string>
+    <string name="gate_subtitle">Necesario para que la grabación, audio, botón flotante, pincel y cámara funcionen correctamente.</string>
+    <string name="gate_progress">%1$d / %2$d activos</string>
+    <string name="gate_grant_runtime">Permitir</string>
+    <string name="gate_continue">Entrar a ClearRec</string>
+    <string name="badge_low_light">GAMA BAJA · LIGERO</string>
+    <string name="badge_rec_low_mid">RECOMENDADO · BAJA–MEDIA</string>
+    <string name="badge_rec_mid_high">RECOMENDADO · MEDIA–ALTA</string>
+    <string name="badge_pro_high">PRO · GAMA ALTA</string>
+    <string name="badge_rec">RECOMENDADO</string>
+    <string name="badge_balanced">EQUILIBRADO</string>
+    <string name="badge_rec_all">RECOMENDADO · TODOS</string>
+    <string name="badge_rec_low">RECOMENDADO · BAJA</string>
+    <string name="badge_rec_mid">RECOMENDADO · MEDIA</string>
+    <string name="badge_auto">AUTO</string>
 </resources>

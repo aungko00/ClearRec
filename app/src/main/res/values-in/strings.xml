@@ -140,4 +140,25 @@
     <string name="overlay_brush_close">Tutup</string>
     <string name="back">Kembali</string>
     <string name="close">Tutup</string>
+    <string name="studio_preset_eco">480p Ringan</string>
+    <string name="perm_audio_routing">Rute audio &amp; headset</string>
+    <string name="perm_battery_unrestricted">Tetap berjalan (Baterai)</string>
+    <string name="perm_open_app_info">Info App</string>
+    <string name="state_on">AKTIF</string>
+    <string name="state_off">MATI</string>
+    <string name="gate_title">Berikan Izin Terlebih Dahulu</string>
+    <string name="gate_subtitle">Izinkan akses penting agar perekaman, audio, tombol melayang, kuas, dan facecam berjalan lancar.</string>
+    <string name="gate_progress">%1$d / %2$d diizinkan</string>
+    <string name="gate_grant_runtime">Izinkan</string>
+    <string name="gate_continue">Masuk ke ClearRec</string>
+    <string name="badge_low_light">HP LOW · RINGAN</string>
+    <string name="badge_rec_low_mid">SARAN · LOW–MID</string>
+    <string name="badge_rec_mid_high">SARAN · MID–HIGH</string>
+    <string name="badge_pro_high">PRO · HIGH</string>
+    <string name="badge_rec">DISARANKAN</string>
+    <string name="badge_balanced">SEIMBANG</string>
+    <string name="badge_rec_all">SARAN · SEMUA</string>
+    <string name="badge_rec_low">SARAN · LOW</string>
+    <string name="badge_rec_mid">SARAN · MID</string>
+    <string name="badge_auto">OTOMATIS</string>
 </resources>
