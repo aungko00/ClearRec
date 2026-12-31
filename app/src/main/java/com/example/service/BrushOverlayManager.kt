@@ -56,13 +56,13 @@ class BrushOverlayManager(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = barBg
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
         }
 
         val colors = listOf(
-            Color.parseColor("#FF3B4E"),
-            Color.parseColor("#22D3EE"),
-            Color.parseColor("#FBBF24"),
+            Color.parseColor("#FF4254"),
+            Color.parseColor("#38BDF8"),
+            Color.parseColor("#FCD34D"),
             Color.parseColor("#34D399"),
             Color.WHITE,
             Color.BLACK
@@ -70,20 +70,20 @@ class BrushOverlayManager(
         val swatchViews = mutableListOf<View>()
         colors.forEachIndexed { idx, color ->
             val swatch = View(context).apply {
-                val lp = LinearLayout.LayoutParams(dp(26), dp(26)).apply {
-                    marginEnd = dp(8)
+                val lp = LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+                    marginEnd = dp(5)
                 }
                 layoutParams = lp
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(color)
-                    setStroke(dp(if (idx == 0) 3 else 1), if (idx == 0) Color.WHITE else Color.GRAY)
+                    setStroke(dp(if (idx == 0) 2 else 1), if (idx == 0) Color.WHITE else Color.GRAY)
                 }
                 setOnClickListener {
                     drawView.setStrokeColor(color)
                     swatchViews.forEachIndexed { sIdx, sv ->
                         (sv.background as? GradientDrawable)?.setStroke(
-                            dp(if (sIdx == idx) 3 else 1),
+                            dp(if (sIdx == idx) 2 else 1),
                             if (sIdx == idx) Color.WHITE else Color.GRAY
                         )
                     }
@@ -97,30 +97,30 @@ class BrushOverlayManager(
             return TextView(context).apply {
                 text = label
                 setTextColor(Color.WHITE)
-                textSize = 12f
-                setPadding(dp(12), dp(6), dp(12), dp(6))
+                textSize = 11f
+                setPadding(dp(9), dp(6), dp(9), dp(6))
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor(bgHex))
-                    cornerRadius = dp(14).toFloat()
+                    cornerRadius = dp(12).toFloat()
                 }
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    marginStart = dp(6)
+                    marginStart = dp(4)
                 }
                 layoutParams = lp
                 setOnClickListener { onClick() }
             }
         }
 
-        bar.addView(makeActionChip(context.getString(R.string.overlay_brush_undo), "#2A303E") {
+        bar.addView(makeActionChip(context.getString(R.string.overlay_brush_undo), "#252D3D") {
             drawView.undo()
         })
-        bar.addView(makeActionChip(context.getString(R.string.overlay_brush_clear), "#2A303E") {
+        bar.addView(makeActionChip(context.getString(R.string.overlay_brush_clear), "#252D3D") {
             drawView.clear()
         })
-        bar.addView(makeActionChip(context.getString(R.string.overlay_brush_close), "#FF3B4E") {
+        bar.addView(makeActionChip(context.getString(R.string.overlay_brush_close), "#FF4254") {
             hide()
             onClose()
         })
@@ -135,8 +135,8 @@ class BrushOverlayManager(
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         ).apply {
             bottomMargin = dp(48)
-            marginStart = dp(12)
-            marginEnd = dp(12)
+            marginStart = dp(8)
+            marginEnd = dp(8)
         }
         container.addView(scroll, barLp)
 

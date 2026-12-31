@@ -11,10 +11,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Handyman
+import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Handyman
+import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
@@ -118,7 +119,7 @@ fun ClearRecRoot(
     val showGate = !gateCompleted && !permSnapshot.allGranted
 
     val tabs = listOf(
-        NavTab(0, R.string.nav_record, Icons.Rounded.FiberManualRecord, Icons.Rounded.FiberManualRecord),
+        NavTab(0, R.string.nav_record, Icons.Rounded.RadioButtonChecked, Icons.Outlined.RadioButtonChecked),
         NavTab(1, R.string.nav_library, Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary),
         NavTab(2, R.string.nav_tools, Icons.Rounded.Handyman, Icons.Outlined.Handyman),
         NavTab(3, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings)

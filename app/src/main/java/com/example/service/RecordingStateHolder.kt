@@ -1,5 +1,6 @@
 package com.example.service
 
+import com.example.data.RecordingConfig
 import com.example.data.RecordingSessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,7 +11,8 @@ data class ActiveRecordingActions(
     val stop: () -> Unit,
     val snapshot: () -> Unit,
     val toggleBrush: () -> Unit,
-    val toggleFacecam: () -> Unit
+    val toggleFacecam: () -> Unit,
+    val applyLiveConfig: (RecordingConfig) -> Unit
 )
 
 /**

@@ -414,21 +414,27 @@ fun RecordScreen(
                                     testTag = "snapshot_live_button"
                                 )
                             }
-                            Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val rec = sessionState as RecordingSessionState.Recording
-                                SmallPillToggle(
-                                    icon = Icons.Rounded.Brush,
-                                    label = stringResource(R.string.studio_brush),
-                                    active = rec.isBrushOpen,
-                                    onClick = onToggleBrushLive
-                                )
-                                SmallPillToggle(
-                                    icon = Icons.Rounded.Videocam,
-                                    label = stringResource(R.string.studio_facecam),
-                                    active = rec.isFacecamOpen,
-                                    onClick = onToggleFacecamLive
-                                )
+                            if (config.brushEnabled || config.facecamEnabled) {
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    val rec = sessionState as RecordingSessionState.Recording
+                                    if (config.brushEnabled) {
+                                        SmallPillToggle(
+                                            icon = Icons.Rounded.Brush,
+                                            label = stringResource(R.string.studio_brush),
+                                            active = rec.isBrushOpen,
+                                            onClick = onToggleBrushLive
+                                        )
+                                    }
+                                    if (config.facecamEnabled) {
+                                        SmallPillToggle(
+                                            icon = Icons.Rounded.Videocam,
+                                            label = stringResource(R.string.studio_facecam),
+                                            active = rec.isFacecamOpen,
+                                            onClick = onToggleFacecamLive
+                                        )
+                                    }
+                                }
                             }
                         } else {
                             Box(contentAlignment = Alignment.Center) {

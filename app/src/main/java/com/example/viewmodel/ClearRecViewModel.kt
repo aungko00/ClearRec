@@ -153,6 +153,8 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun updateConfig(transform: (RecordingConfig) -> RecordingConfig) {
+        val next = transform(config.value)
+        RecordingStateHolder.activeServiceActions?.applyLiveConfig?.invoke(next)
         viewModelScope.launch { settingsStore.update(transform) }
     }
 
@@ -208,6 +210,8 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
             putExtra(RecordingService.EXTRA_STOP_SCREEN_OFF, cfg.stopOnScreenOff)
             putExtra(RecordingService.EXTRA_PREFIX, cfg.filePrefix)
             putExtra(RecordingService.EXTRA_LANGUAGE_TAG, cfg.languageTag)
+            putExtra(RecordingService.EXTRA_WATERMARK_ENABLED, cfg.watermarkEnabled)
+            putExtra(RecordingService.EXTRA_WATERMARK_TEXT, cfg.watermarkText)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ContextCompat.startForegroundService(app, intent)

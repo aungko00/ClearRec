@@ -95,6 +95,8 @@ class RecordingService : Service(), SensorEventListener {
         const val EXTRA_STOP_SCREEN_OFF = "stop_screen_off"
         const val EXTRA_PREFIX = "prefix"
         const val EXTRA_LANGUAGE_TAG = "language_tag"
+        const val EXTRA_WATERMARK_ENABLED = "watermark_enabled"
+        const val EXTRA_WATERMARK_TEXT = "watermark_text"
 
         private const val CHANNEL_ID = "clearrec_recording"
         private const val NOTIF_ID = 4102
@@ -118,12 +120,21 @@ class RecordingService : Service(), SensorEventListener {
     private var floatingManager: FloatingControlManager? = null
     private var brushManager: BrushOverlayManager? = null
     private var facecamManager: FacecamOverlayManager? = null
+    private var watermarkManager: WatermarkOverlayManager? = null
 
     private var sensorManager: SensorManager? = null
+    private var floatingAllowed = true
+    private var hideFloatingWhileRecording = false
+    private var floatingOpacity = 0.92f
+    private var brushAllowed = false
+    private var facecamAllowed = false
+    private var watermarkEnabled = false
+    private var watermarkText = "ClearRec"
     private var shakeEnabled = false
     private var lastShakeMs = 0L
     private var stopOnScreenOff = true
     private var screenOffRegistered = false
+    private var shakeRegistered = false
     private var facecamShape = FacecamShape.CIRCLE
 
     private var timerJob: Job? = null
@@ -220,9 +231,13 @@ class RecordingService : Service(), SensorEventListener {
         }.getOrDefault(AudioSourceMode.MIC)
         val wantFacecam = intent.getBooleanExtra(EXTRA_FACECAM, false)
         val wantBrush = intent.getBooleanExtra(EXTRA_BRUSH, false)
-        val wantFloating = intent.getBooleanExtra(EXTRA_FLOATING, true)
-        val hideFloating = intent.getBooleanExtra(EXTRA_HIDE_FLOATING, false)
-        val floatingOpacity = intent.getFloatExtra(EXTRA_FLOATING_OPACITY, 0.92f)
+        floatingAllowed = intent.getBooleanExtra(EXTRA_FLOATING, true)
+        hideFloatingWhileRecording = intent.getBooleanExtra(EXTRA_HIDE_FLOATING, false)
+        floatingOpacity = intent.getFloatExtra(EXTRA_FLOATING_OPACITY, 0.92f).coerceIn(0.35f, 1.0f)
+        facecamAllowed = wantFacecam
+        brushAllowed = wantBrush
+        watermarkEnabled = intent.getBooleanExtra(EXTRA_WATERMARK_ENABLED, false)
+        watermarkText = intent.getStringExtra(EXTRA_WATERMARK_TEXT).orEmpty().ifBlank { "ClearRec" }
         facecamShape = runCatching {
             FacecamShape.valueOf(intent.getStringExtra(EXTRA_FACECAM_SHAPE) ?: FacecamShape.CIRCLE.name)
         }.getOrDefault(FacecamShape.CIRCLE)
@@ -352,23 +367,16 @@ class RecordingService : Service(), SensorEventListener {
                 stop = { mainHandler.post { stopRecording() } },
                 snapshot = { mainHandler.post { captureSnapshot() } },
                 toggleBrush = { mainHandler.post { toggleBrush() } },
-                toggleFacecam = { mainHandler.post { toggleFacecam() } }
+                toggleFacecam = { mainHandler.post { toggleFacecam() } },
+                applyLiveConfig = { cfg -> mainHandler.post { applyLiveConfig(cfg) } }
             )
 
-            // Optional Overlays (only when SYSTEM_ALERT_WINDOW is granted)
+            // Strictly apply overlays according to Quick Controls & Settings ON/OFF state
             val canOverlay = Settings.canDrawOverlays(this)
-            if (canOverlay && wantFloating && !hideFloating) {
-                floatingManager = FloatingControlManager(
-                    context = uiContext,
-                    onPauseResume = { mainHandler.post { togglePauseResume() } },
-                    onStop = { mainHandler.post { stopRecording() } },
-                    onSnapshot = { mainHandler.post { captureSnapshot() } },
-                    onToggleBrush = { mainHandler.post { toggleBrush() } },
-                    onToggleFacecam = { mainHandler.post { toggleFacecam() } },
-                    onDismiss = { floatingManager?.hide() }
-                ).also { it.show(floatingOpacity) }
+            if (canOverlay && floatingAllowed && !hideFloatingWhileRecording) {
+                ensureFloatingShown()
             }
-            if (wantFacecam) {
+            if (facecamAllowed) {
                 if (!canOverlay) {
                     showToast(R.string.toast_overlay_required)
                 } else if (!camGranted) {
@@ -379,13 +387,10 @@ class RecordingService : Service(), SensorEventListener {
                     }.also { it.show(facecamShape) }
                 }
             }
-            if (wantBrush) {
-                if (!canOverlay) {
-                    showToast(R.string.toast_overlay_required)
-                } else {
-                    brushManager = BrushOverlayManager(uiContext) { syncRecordingState() }.also { it.show() }
-                }
+            if (watermarkEnabled && canOverlay) {
+                watermarkManager = WatermarkOverlayManager(uiContext).also { it.show(watermarkText) }
             }
+            // Brush stays ready as a button on the Floating Pill & Live Card when enabled; tapping opens canvas.
 
             elapsedMs = 0L
             isPaused = false
@@ -436,15 +441,101 @@ class RecordingService : Service(), SensorEventListener {
         }
     }
 
+    private fun ensureFloatingShown() {
+        val manager = floatingManager ?: FloatingControlManager(
+            context = uiContext,
+            onPauseResume = { mainHandler.post { togglePauseResume() } },
+            onStop = { mainHandler.post { stopRecording() } },
+            onSnapshot = { mainHandler.post { captureSnapshot() } },
+            onToggleBrush = { mainHandler.post { toggleBrush() } },
+            onToggleFacecam = { mainHandler.post { toggleFacecam() } },
+            onDismiss = { floatingManager?.hide() }
+        ).also { floatingManager = it }
+
+        manager.show(
+            opacity = floatingOpacity,
+            showBrush = brushAllowed,
+            showFacecam = facecamAllowed,
+            brushActive = brushManager?.isShowing == true,
+            facecamActive = facecamManager?.isShowing == true
+        )
+    }
+
+    private fun applyLiveConfig(cfg: com.example.data.RecordingConfig) {
+        floatingAllowed = cfg.floatingEnabled
+        hideFloatingWhileRecording = cfg.hideFloatingWhileRecording
+        floatingOpacity = cfg.floatingOpacity.coerceIn(0.35f, 1.0f)
+        brushAllowed = cfg.brushEnabled
+        facecamAllowed = cfg.facecamEnabled
+        facecamShape = cfg.facecamShape
+        watermarkEnabled = cfg.watermarkEnabled
+        watermarkText = cfg.watermarkText.ifBlank { "ClearRec" }
+        shakeEnabled = cfg.shakeToStop
+        stopOnScreenOff = cfg.stopOnScreenOff
+        uiContext = LocaleHelper.wrapContext(this, cfg.languageTag)
+
+        val canOverlay = Settings.canDrawOverlays(this)
+
+        // Strictly close Brush overlay if disabled
+        if (!brushAllowed && brushManager?.isShowing == true) {
+            brushManager?.hide()
+            brushManager = null
+        }
+
+        // Strictly close Facecam overlay if disabled, or update shape live if open
+        if (!facecamAllowed && facecamManager?.isShowing == true) {
+            facecamManager?.hide()
+            facecamManager = null
+        } else if (facecamAllowed && facecamManager?.isShowing == true) {
+            facecamManager?.show(facecamShape)
+        }
+
+        // Strictly show/update/hide Floating Pill
+        if (canOverlay && floatingAllowed && !hideFloatingWhileRecording) {
+            ensureFloatingShown()
+            floatingManager?.updateFeatures(
+                opacity = floatingOpacity,
+                showBrush = brushAllowed,
+                showFacecam = facecamAllowed,
+                brushActive = brushManager?.isShowing == true,
+                facecamActive = facecamManager?.isShowing == true
+            )
+        } else {
+            floatingManager?.hide()
+        }
+
+        // Strictly show/update/hide Watermark overlay
+        if (canOverlay && watermarkEnabled) {
+            val wm = watermarkManager ?: WatermarkOverlayManager(uiContext).also { watermarkManager = it }
+            wm.show(watermarkText)
+        } else {
+            watermarkManager?.hide()
+        }
+
+        // Strictly sync Shake-to-Stop sensor listener
+        syncShakeListener()
+
+        syncRecordingState()
+    }
+
     private fun syncRecordingState() {
         val estBytes = ((elapsedMs / 1000.0) * (videoBitrateBps / 8.0)).toLong()
+        val brushOpen = brushManager?.isShowing == true
+        val facecamOpen = facecamManager?.isShowing == true
+        floatingManager?.updateFeatures(
+            opacity = floatingOpacity,
+            showBrush = brushAllowed,
+            showFacecam = facecamAllowed,
+            brushActive = brushOpen,
+            facecamActive = facecamOpen
+        )
         RecordingStateHolder.updateState(
             RecordingSessionState.Recording(
                 elapsedMs = elapsedMs,
                 isPaused = isPaused,
                 estimatedBytes = estBytes,
-                isBrushOpen = brushManager?.isShowing == true,
-                isFacecamOpen = facecamManager?.isShowing == true
+                isBrushOpen = brushOpen,
+                isFacecamOpen = facecamOpen
             )
         )
     }
@@ -470,6 +561,11 @@ class RecordingService : Service(), SensorEventListener {
     }
 
     private fun toggleBrush() {
+        if (!brushAllowed) {
+            brushManager?.hide()
+            syncRecordingState()
+            return
+        }
         if (!Settings.canDrawOverlays(this)) {
             showToast(R.string.toast_overlay_required)
             return
@@ -483,6 +579,11 @@ class RecordingService : Service(), SensorEventListener {
     }
 
     private fun toggleFacecam() {
+        if (!facecamAllowed) {
+            facecamManager?.hide()
+            syncRecordingState()
+            return
+        }
         if (!Settings.canDrawOverlays(this)) {
             showToast(R.string.toast_overlay_required)
             return
@@ -601,6 +702,8 @@ class RecordingService : Service(), SensorEventListener {
         brushManager = null
         facecamManager?.hide()
         facecamManager = null
+        watermarkManager?.hide()
+        watermarkManager = null
 
         unregisterReceiversAndSensors()
 
@@ -641,12 +744,20 @@ class RecordingService : Service(), SensorEventListener {
                 screenOffRegistered = true
             }
         }
-        if (shakeEnabled) {
+        syncShakeListener()
+    }
+
+    private fun syncShakeListener() {
+        if (shakeEnabled && !shakeRegistered) {
             val sm = getSystemService(SensorManager::class.java)
             sensorManager = sm
             sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { accel ->
                 sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_NORMAL)
+                shakeRegistered = true
             }
+        } else if (!shakeEnabled && shakeRegistered) {
+            sensorManager?.unregisterListener(this)
+            shakeRegistered = false
         }
     }
 
@@ -656,6 +767,7 @@ class RecordingService : Service(), SensorEventListener {
             screenOffRegistered = false
         }
         sensorManager?.unregisterListener(this)
+        shakeRegistered = false
         sensorManager = null
     }
 
