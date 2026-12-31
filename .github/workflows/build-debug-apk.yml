@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -36,7 +36,6 @@ jobs:
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
-          # Find sdkmanager inside pre-installed SDK
           SDKMANAGER=""
           for candidate in \
             "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
@@ -59,15 +58,12 @@ jobs:
             SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
           fi
 
-          echo "Using sdkmanager: $SDKMANAGER"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
 
-          # Pre-accept all Android SDK licenses cleanly
           mkdir -p "$SDK_DIR/licenses"
           yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
 
-          # Ensure platform-tools and build-tools exist; try API 37 / 36 non-destructively
           "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "build-tools;36.0.0" "platforms;android-36" || true
           "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-37.0" || "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-37" || true
 
@@ -103,10 +99,47 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Upload ClearRec Debug APK
+      - name: Collect ClearRec APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          APK_FILE=$(find app/build/outputs/apk/debug -maxdepth 2 -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "ERROR: No debug APK found under app/build/outputs/apk/debug!"
+            exit 1
+          fi
+          cp "$APK_FILE" dist/ClearRec-debug.apk
+          ls -lh dist/ClearRec-debug.apk
+          {
+            echo "## ClearRec Debug APK Ready"
+            echo "- File: \`ClearRec-debug.apk\`"
+            echo "- Size: $(du -h dist/ClearRec-debug.apk | cut -f1)"
+            echo "- Direct Download (if Release enabled): https://github.com/${GITHUB_REPOSITORY}/releases/tag/latest"
+            echo "- Artifact Download: scroll down to **Artifacts** -> **ClearRec-Debug-APK**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ClearRec Debug APK Artifact
+        id: upload_apk
         uses: actions/upload-artifact@v4
         with:
           name: ClearRec-Debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: dist/ClearRec-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish Direct APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest dist/ClearRec-debug.apk --clobber
+          else
+            gh release create latest dist/ClearRec-debug.apk \
+              --title "ClearRec Latest Debug APK" \
+              --notes "Latest automatically built ClearRec Android APK (commit ${GITHUB_SHA::7})."
+          fi
+          echo "Published ClearRec-debug.apk to Release tag 'latest'!"
