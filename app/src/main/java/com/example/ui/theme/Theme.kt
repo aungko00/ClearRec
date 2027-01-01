@@ -1,7 +1,6 @@
 package com.example.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -16,6 +15,36 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
+private val ClearRecLightColorScheme = lightColorScheme(
+    primary = StudioCrimsonLight,
+    onPrimary = Color.White,
+    primaryContainer = StudioCrimsonContainerLight,
+    onPrimaryContainer = Color(0xFF6B0A17),
+    secondary = StudioCyanLight,
+    onSecondary = Color.White,
+    secondaryContainer = StudioCyanContainerLight,
+    onSecondaryContainer = Color(0xFF00324E),
+    tertiary = StudioEmeraldLight,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD1FAE5),
+    onTertiaryContainer = Color(0xFF064E3B),
+    background = StudioBgLight,
+    onBackground = StudioOnSurfaceLight,
+    surface = StudioSurfaceLight,
+    onSurface = StudioOnSurfaceLight,
+    surfaceVariant = StudioSurfaceVariantLight,
+    onSurfaceVariant = StudioOnSurfaceMutedLight,
+    outline = StudioBorderLight,
+    outlineVariant = StudioBorderLight.copy(alpha = 0.72f),
+    error = Color(0xFFDC2626),
+    onError = Color.White,
+    surfaceContainerLowest = StudioSurfaceLight,
+    surfaceContainerLow = StudioBgLight,
+    surfaceContainer = StudioSurfaceLight,
+    surfaceContainerHigh = StudioSurfaceVariantLight,
+    surfaceContainerHighest = Color(0xFFE0E6F0)
+)
+
 private val ClearRecDarkColorScheme = darkColorScheme(
     primary = StudioCrimsonDark,
     onPrimary = Color.White,
@@ -27,6 +56,8 @@ private val ClearRecDarkColorScheme = darkColorScheme(
     onSecondaryContainer = Color(0xFFBDF2FC),
     tertiary = StudioEmeraldDark,
     onTertiary = Color(0xFF002B1C),
+    tertiaryContainer = Color(0xFF123B2F),
+    onTertiaryContainer = Color(0xFFA7F3D0),
     background = StudioBgDark,
     onBackground = StudioOnSurfaceDark,
     surface = StudioSurfaceDark,
@@ -34,42 +65,74 @@ private val ClearRecDarkColorScheme = darkColorScheme(
     surfaceVariant = StudioSurfaceVariantDark,
     onSurfaceVariant = StudioOnSurfaceMutedDark,
     outline = StudioBorderDark,
-    outlineVariant = StudioBorderDark.copy(alpha = 0.6f),
+    outlineVariant = StudioBorderDark.copy(alpha = 0.65f),
     error = Color(0xFFFF6B6B),
     onError = Color(0xFF2B0000),
     surfaceContainerLowest = StudioBgDark,
     surfaceContainerLow = StudioSurfaceDark,
     surfaceContainer = StudioSurfaceDark,
     surfaceContainerHigh = StudioSurfaceVariantDark,
-    surfaceContainerHighest = Color(0xFF262C3A)
+    surfaceContainerHighest = Color(0xFF273042)
 )
 
-private val ClearRecLightColorScheme = lightColorScheme(
-    primary = StudioCrimsonLight,
+private val ClearRecOceanColorScheme = lightColorScheme(
+    primary = OceanPrimary,
     onPrimary = Color.White,
-    primaryContainer = StudioCrimsonContainerLight,
-    onPrimaryContainer = Color(0xFF660815),
-    secondary = StudioCyanLight,
+    primaryContainer = OceanPrimaryContainer,
+    onPrimaryContainer = Color(0xFF082D69),
+    secondary = OceanSecondary,
     onSecondary = Color.White,
-    secondaryContainer = StudioCyanContainerLight,
-    onSecondaryContainer = Color(0xFF003642),
-    tertiary = StudioEmeraldLight,
+    secondaryContainer = OceanSecondaryContainer,
+    onSecondaryContainer = Color(0xFF003B5A),
+    tertiary = OceanEmerald,
     onTertiary = Color.White,
-    background = StudioBgLight,
-    onBackground = StudioOnSurfaceLight,
-    surface = StudioSurfaceLight,
-    onSurface = StudioOnSurfaceLight,
-    surfaceVariant = StudioSurfaceVariantLight,
-    onSurfaceVariant = StudioOnSurfaceMutedLight,
-    outline = StudioBorderLight,
-    outlineVariant = StudioBorderLight.copy(alpha = 0.7f),
-    error = Color(0xFFDC2626),
+    tertiaryContainer = Color(0xFFCCFBF1),
+    onTertiaryContainer = Color(0xFF115E59),
+    background = OceanBg,
+    onBackground = OceanOnSurface,
+    surface = OceanSurface,
+    onSurface = OceanOnSurface,
+    surfaceVariant = OceanSurfaceVariant,
+    onSurfaceVariant = OceanOnSurfaceMuted,
+    outline = OceanBorder,
+    outlineVariant = OceanBorder.copy(alpha = 0.72f),
+    error = Color(0xFFC62828),
     onError = Color.White,
-    surfaceContainerLowest = StudioSurfaceLight,
-    surfaceContainerLow = StudioBgLight,
-    surfaceContainer = StudioSurfaceLight,
-    surfaceContainerHigh = StudioSurfaceVariantLight,
-    surfaceContainerHighest = Color(0xFFE3E7EE)
+    surfaceContainerLowest = OceanSurface,
+    surfaceContainerLow = OceanBg,
+    surfaceContainer = OceanSurface,
+    surfaceContainerHigh = OceanSurfaceVariant,
+    surfaceContainerHighest = Color(0xFFD0E1F2)
+)
+
+private val ClearRecSageColorScheme = lightColorScheme(
+    primary = SagePrimary,
+    onPrimary = Color.White,
+    primaryContainer = SagePrimaryContainer,
+    onPrimaryContainer = Color(0xFF123726),
+    secondary = SageSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = SageSecondaryContainer,
+    onSecondaryContainer = Color(0xFF144235),
+    tertiary = SageEmerald,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD1F2E3),
+    onTertiaryContainer = Color(0xFF0D442E),
+    background = SageBg,
+    onBackground = SageOnSurface,
+    surface = SageSurface,
+    onSurface = SageOnSurface,
+    surfaceVariant = SageSurfaceVariant,
+    onSurfaceVariant = SageOnSurfaceMuted,
+    outline = SageBorder,
+    outlineVariant = SageBorder.copy(alpha = 0.75f),
+    error = Color(0xFFB91C1C),
+    onError = Color.White,
+    surfaceContainerLowest = SageSurface,
+    surfaceContainerLow = SageBg,
+    surfaceContainer = SageSurface,
+    surfaceContainerHigh = SageSurfaceVariant,
+    surfaceContainerHighest = Color(0xFFD4E2D7)
 )
 
 data class ClearRecExtraColors(
@@ -82,54 +145,70 @@ data class ClearRecExtraColors(
 
 val LocalClearRecColors = staticCompositionLocalOf {
     ClearRecExtraColors(
-        borderSubtle = StudioBorderDark,
-        statusLive = StudioCrimsonDark,
-        statusReady = StudioEmeraldDark,
-        statusWarning = StudioAmberDark,
-        isDark = true
+        borderSubtle = StudioBorderLight,
+        statusLive = StudioCrimsonLight,
+        statusReady = StudioEmeraldLight,
+        statusWarning = StudioAmberLight,
+        isDark = false
     )
 }
 
 val ClearRecShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(26.dp)
 )
 
 enum class ThemeMode {
-    SYSTEM,
     LIGHT,
-    DARK
+    DARK,
+    OCEAN_BLUE,
+    SOFT_SAGE
 }
 
 @Composable
 fun ClearRecTheme(
-    themeMode: ThemeMode = ThemeMode.DARK,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
+    val isDark = themeMode == ThemeMode.DARK
+
+    val colorScheme = when (themeMode) {
+        ThemeMode.LIGHT -> ClearRecLightColorScheme
+        ThemeMode.DARK -> ClearRecDarkColorScheme
+        ThemeMode.OCEAN_BLUE -> ClearRecOceanColorScheme
+        ThemeMode.SOFT_SAGE -> ClearRecSageColorScheme
     }
 
-    val colorScheme = if (darkTheme) ClearRecDarkColorScheme else ClearRecLightColorScheme
-    val extraColors = if (darkTheme) {
-        ClearRecExtraColors(
+    val extraColors = when (themeMode) {
+        ThemeMode.LIGHT -> ClearRecExtraColors(
+            borderSubtle = StudioBorderLight,
+            statusLive = StudioCrimsonLight,
+            statusReady = StudioEmeraldLight,
+            statusWarning = StudioAmberLight,
+            isDark = false
+        )
+        ThemeMode.DARK -> ClearRecExtraColors(
             borderSubtle = StudioBorderDark,
             statusLive = StudioCrimsonDark,
             statusReady = StudioEmeraldDark,
             statusWarning = StudioAmberDark,
             isDark = true
         )
-    } else {
-        ClearRecExtraColors(
-            borderSubtle = StudioBorderLight,
-            statusLive = StudioCrimsonLight,
-            statusReady = StudioEmeraldLight,
-            statusWarning = StudioAmberLight,
+        ThemeMode.OCEAN_BLUE -> ClearRecExtraColors(
+            borderSubtle = OceanBorder,
+            statusLive = Color(0xFFD62839),
+            statusReady = OceanEmerald,
+            statusWarning = OceanAmber,
+            isDark = false
+        )
+        ThemeMode.SOFT_SAGE -> ClearRecExtraColors(
+            borderSubtle = SageBorder,
+            statusLive = Color(0xFFC0392B),
+            statusReady = SageEmerald,
+            statusWarning = SageAmber,
             isDark = false
         )
     }
@@ -140,8 +219,8 @@ fun ClearRecTheme(
             val window = (view.context as? Activity)?.window
             if (window != null) {
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
                 }
             }
         }

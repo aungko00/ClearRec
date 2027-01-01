@@ -7,4 +7,10 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="notif_ink_primary">#0E141E</color>
+    <color name="notif_ink_secondary">#425064</color>
+    <color name="notif_btn_bg">#120E141E</color>
+    <color name="notif_btn_stroke">#300E141E</color>
+    <color name="notif_badge_live_text">#D62839</color>
+    <color name="notif_badge_paused_text">#B45309</color>
 </resources>

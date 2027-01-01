@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -135,12 +136,22 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
 
     // Settings mutators
     fun applyPreset(preset: QualityPreset) = updateConfig {
-        it.copy(resolution = preset.resolution, fps = preset.fps, bitrateMbps = preset.bitrateMbps)
+        if (it.activePresetName == preset.name) {
+            // Tapping active preset toggles it off cleanly to custom mode
+            it.copy(activePresetName = "")
+        } else {
+            it.copy(
+                resolution = preset.resolution,
+                fps = preset.fps,
+                bitrateMbps = preset.bitrateMbps,
+                activePresetName = preset.name
+            )
+        }
     }
 
-    fun setResolution(res: ResolutionOption) = updateConfig { it.copy(resolution = res) }
-    fun setFps(fps: Int) = updateConfig { it.copy(fps = fps) }
-    fun setBitrate(mbps: Int) = updateConfig { it.copy(bitrateMbps = mbps) }
+    fun setResolution(res: ResolutionOption) = updateConfig { it.copy(resolution = res, activePresetName = "") }
+    fun setFps(fps: Int) = updateConfig { it.copy(fps = fps, activePresetName = "") }
+    fun setBitrate(mbps: Int) = updateConfig { it.copy(bitrateMbps = mbps, activePresetName = "") }
     fun setUseHevc(enabled: Boolean) = updateConfig { it.copy(useHevc = enabled) }
     fun setOrientation(mode: OrientationMode) = updateConfig { it.copy(orientation = mode) }
     fun setAudioSource(mode: AudioSourceMode) = updateConfig { it.copy(audioSource = mode) }
@@ -154,7 +165,8 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     fun setBrushEnabled(enabled: Boolean) = updateConfig { it.copy(brushEnabled = enabled) }
     fun setShakeToStop(enabled: Boolean) = updateConfig { it.copy(shakeToStop = enabled) }
     fun setStopOnScreenOff(enabled: Boolean) = updateConfig { it.copy(stopOnScreenOff = enabled) }
-    fun setWatermarkEnabled(enabled: Boolean) = updateConfig { it.copy(watermarkEnabled = enabled) }
+    // Watermark is always ON and locked
+    fun setWatermarkEnabled(@Suppress("UNUSED_PARAMETER") enabled: Boolean) = updateConfig { it.copy(watermarkEnabled = true) }
     fun setWatermarkText(text: String) = updateConfig { it.copy(watermarkText = text.take(24)) }
     fun setFilePrefix(prefix: String) = updateConfig { it.copy(filePrefix = prefix.filter { c -> c.isLetterOrDigit() || c == '_' || c == '-' }.take(20).ifBlank { "ClearRec" }) }
     fun setThemeMode(mode: ThemeMode) = updateConfig { it.copy(themeMode = mode) }
@@ -175,13 +187,22 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
             val result = AppUpdateManager.checkForUpdate()
             if (silent) {
                 if (result is UpdateState.UpdateAvailable) {
-                    _updateState.value = result
-                    _autoPromptUpdate.value = true
+                    val skippedCode = settingsStore.configFlow.first().skippedUpdateVersionCode
+                    if (result.info.versionCode != skippedCode) {
+                        _updateState.value = result
+                        _autoPromptUpdate.value = true
+                    }
                 }
             } else {
                 _updateState.value = result
             }
         }
+    }
+
+    fun skipUpdateVersion(versionCode: Int) {
+        updateConfig { it.copy(skippedUpdateVersionCode = versionCode) }
+        _autoPromptUpdate.value = false
+        _updateState.value = UpdateState.Idle
     }
 
     fun downloadAndInstallUpdate(info: UpdateInfo) {

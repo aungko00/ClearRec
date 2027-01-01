@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.ScreenRotation
@@ -145,6 +146,7 @@ fun SettingsScreen(
     onCheckUpdates: () -> Unit = {},
     onDownloadInstallUpdate: (UpdateInfo) -> Unit = {},
     onCancelUpdateDownload: () -> Unit = {},
+    onSkipUpdateVersion: (Int) -> Unit = {},
     onInstallDownloadedApk: (File) -> Unit = {},
     onResetUpdateState: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -237,9 +239,10 @@ fun SettingsScreen(
     )
 
     val themeOptions = listOf(
-        TierOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), stringResource(R.string.badge_rec_oled), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_dark)),
-        TierOption(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), stringResource(R.string.badge_daylight), BadgeTone.BALANCED, stringResource(R.string.desc_theme_light)),
-        TierOption(ThemeMode.SYSTEM, stringResource(R.string.settings_theme_system), stringResource(R.string.badge_auto), BadgeTone.LIGHT, stringResource(R.string.desc_theme_system))
+        TierOption(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), stringResource(R.string.badge_daylight), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_light)),
+        TierOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), stringResource(R.string.badge_rec_oled), BadgeTone.PRO, stringResource(R.string.desc_theme_dark)),
+        TierOption(ThemeMode.OCEAN_BLUE, stringResource(R.string.settings_theme_ocean), stringResource(R.string.badge_ocean), BadgeTone.BALANCED, stringResource(R.string.desc_theme_ocean)),
+        TierOption(ThemeMode.SOFT_SAGE, stringResource(R.string.settings_theme_sage), stringResource(R.string.badge_sage), BadgeTone.LIGHT, stringResource(R.string.desc_theme_sage))
     )
 
     Column(
@@ -416,8 +419,9 @@ fun SettingsScreen(
                 )
                 SettingsDivider()
                 NavRow(
+                    icon = Icons.Outlined.Lock,
                     title = stringResource(R.string.settings_watermark_text),
-                    value = config.watermarkText,
+                    value = "${config.watermarkText} · ${stringResource(R.string.state_on_locked)}",
                     onClick = { showWatermarkDialog = true }
                 )
             }
@@ -533,6 +537,10 @@ fun SettingsScreen(
             onCheck = onCheckUpdates,
             onDownloadInstall = onDownloadInstallUpdate,
             onCancelDownload = onCancelUpdateDownload,
+            onSkipVersion = { code ->
+                onSkipUpdateVersion(code)
+                showUpdateDialog = false
+            },
             onInstallNow = onInstallDownloadedApk,
             onDismiss = {
                 showUpdateDialog = false
@@ -578,9 +586,9 @@ private fun <T> RecommendedDropdownCard(
         // Trigger Header Card
         Surface(
             onClick = { expanded = !expanded },
-            shape = RoundedCornerShape(14.dp),
-            color = cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.72f else 0.85f),
-            border = BorderStroke(1.dp, if (expanded) cs.secondary.copy(alpha = 0.7f) else extra.borderSubtle),
+            shape = RoundedCornerShape(10.dp),
+            color = cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.72f else 0.70f),
+            border = BorderStroke(1.dp, if (expanded) cs.secondary.copy(alpha = 0.8f) else extra.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
                 .let { if (testTag != null) it.testTag(testTag) else it }
@@ -717,7 +725,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(12.dp),
         color = cs.surface,
         border = BorderStroke(1.dp, extra.borderSubtle),
         modifier = Modifier.fillMaxWidth()

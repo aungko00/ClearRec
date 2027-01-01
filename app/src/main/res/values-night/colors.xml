@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notif_ink_primary">#F8FAFC</color>
+    <color name="notif_ink_secondary">#CBD5E1</color>
+    <color name="notif_btn_bg">#29FFFFFF</color>
+    <color name="notif_btn_stroke">#42FFFFFF</color>
+    <color name="notif_badge_live_text">#FF6B7A</color>
+    <color name="notif_badge_paused_text">#FCD34D</color>
+</resources>

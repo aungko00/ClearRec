@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -174,28 +175,35 @@ fun RecordScreen(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        color = cs.surfaceVariant,
-                        shape = RoundedCornerShape(20.dp),
+                        color = cs.surface,
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, extra.borderSubtle)
                     ) {
                         Text(
                             text = FormatUtils.formatBytes(storageFreeBytes),
                             style = MaterialTheme.typography.labelMedium,
-                            color = cs.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            color = cs.onSurface,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(
+                    Spacer(Modifier.width(6.dp))
+                    Surface(
                         onClick = onToggleThemeQuick,
-                        modifier = Modifier.testTag("quick_theme_toggle")
+                        shape = RoundedCornerShape(10.dp),
+                        color = cs.surface,
+                        border = BorderStroke(1.dp, extra.borderSubtle),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("quick_theme_toggle")
                     ) {
-                        Icon(
-                            imageVector = if (extra.isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-                            contentDescription = stringResource(R.string.settings_theme),
-                            tint = cs.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (extra.isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                contentDescription = stringResource(R.string.settings_theme),
+                                tint = cs.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -266,11 +274,11 @@ fun RecordScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = cs.surface,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (isLive && !isPaused) cs.primary.copy(alpha = 0.6f) else extra.borderSubtle
+                    color = if (isLive && !isPaused) cs.primary else extra.borderSubtle
                 )
             ) {
                 Box(
@@ -497,27 +505,27 @@ fun RecordScreen(
             ) {
                 PresetChip(
                     label = stringResource(R.string.studio_preset_standard),
-                    selected = config.resolution == QualityPreset.STANDARD.resolution && config.fps == QualityPreset.STANDARD.fps && config.bitrateMbps == QualityPreset.STANDARD.bitrateMbps,
+                    selected = config.activePresetName == QualityPreset.STANDARD.name,
                     onClick = { onPresetSelected(QualityPreset.STANDARD) }
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_game),
-                    selected = config.resolution == QualityPreset.GAME_60.resolution && config.fps == QualityPreset.GAME_60.fps && config.bitrateMbps == QualityPreset.GAME_60.bitrateMbps,
+                    selected = config.activePresetName == QualityPreset.GAME_60.name,
                     onClick = { onPresetSelected(QualityPreset.GAME_60) }
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_ultra),
-                    selected = config.resolution == QualityPreset.ULTRA.resolution && config.fps == QualityPreset.ULTRA.fps,
+                    selected = config.activePresetName == QualityPreset.ULTRA.name,
                     onClick = { onPresetSelected(QualityPreset.ULTRA) }
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_eco),
-                    selected = config.resolution == QualityPreset.ECO_480.resolution,
+                    selected = config.activePresetName == QualityPreset.ECO_480.name,
                     onClick = { onPresetSelected(QualityPreset.ECO_480) }
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_compact),
-                    selected = config.resolution == QualityPreset.COMPACT.resolution && config.fps == QualityPreset.COMPACT.fps,
+                    selected = config.activePresetName == QualityPreset.COMPACT.name,
                     onClick = { onPresetSelected(QualityPreset.COMPACT) }
                 )
             }
@@ -615,8 +623,9 @@ fun RecordScreen(
                     QuickControlTile(
                         icon = Icons.Outlined.AutoAwesome,
                         title = stringResource(R.string.studio_watermark),
-                        subtitle = if (config.watermarkEnabled) stateOn else stateOff,
-                        active = config.watermarkEnabled,
+                        subtitle = stringResource(R.string.state_on_locked),
+                        active = true,
+                        locked = true,
                         onClick = onToggleWatermark,
                         modifier = Modifier
                             .weight(1f)
@@ -641,19 +650,19 @@ private fun PresetChip(
     val extra = LocalClearRecColors.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (selected) cs.primaryContainer else cs.surface,
-        border = BorderStroke(1.dp, if (selected) cs.primary.copy(alpha = 0.65f) else extra.borderSubtle),
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) cs.primary else cs.surface,
+        border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
         modifier = Modifier.height(48.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 18.dp)
+            modifier = Modifier.padding(horizontal = 16.dp)
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                color = if (selected) cs.onPrimary else cs.onSurface,
                 maxLines = 1
             )
         }
@@ -666,6 +675,7 @@ private fun QuickControlTile(
     title: String,
     subtitle: String,
     active: Boolean,
+    locked: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -673,11 +683,11 @@ private fun QuickControlTile(
     val extra = LocalClearRecColors.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = if (active) cs.surfaceVariant else cs.surface,
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) cs.surfaceVariant.copy(alpha = 0.65f) else cs.surface,
         border = BorderStroke(
-            1.dp,
-            if (active) cs.secondary.copy(alpha = 0.55f) else extra.borderSubtle
+            width = 1.dp,
+            color = if (active) cs.primary.copy(alpha = 0.7f) else extra.borderSubtle
         ),
         modifier = modifier.height(70.dp)
     ) {
@@ -696,15 +706,24 @@ private fun QuickControlTile(
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = if (active) cs.secondary else cs.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
+                    tint = if (active) cs.primary else cs.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
                 )
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(if (active) cs.secondary else cs.outline)
-                )
+                if (locked) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = stringResource(R.string.state_on_locked),
+                        tint = cs.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (active) cs.primary else cs.outline)
+                    )
+                }
             }
             Column {
                 Text(
@@ -717,7 +736,7 @@ private fun QuickControlTile(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (active) cs.secondary else cs.onSurfaceVariant,
+                    color = if (active) cs.primary else cs.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

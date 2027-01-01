@@ -24,17 +24,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.outlined.BurstMode
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCut
-import androidx.compose.material.icons.outlined.GifBox
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.MovieCreation
+import androidx.compose.material.icons.outlined.PhotoFilter
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -55,14 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
@@ -70,8 +74,13 @@ import com.example.data.FormatUtils
 import com.example.data.ToolJobState
 import com.example.data.ToolType
 import com.example.media.NativeMediaProcessor
+import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.LocalClearRecColors
 
+/**
+ * Crisp Outlined Editorial Tools Studio — hairline borders, numbered index tags (01–06),
+ * restrained monochrome line iconography, and disciplined typographic hierarchy.
+ */
 @Composable
 fun ToolsScreen(
     mediaProcessor: NativeMediaProcessor,
@@ -124,115 +133,131 @@ fun ToolsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
-            Text(
-                text = stringResource(R.string.nav_tools),
-                style = MaterialTheme.typography.headlineMedium,
-                color = cs.onBackground
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.tools_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = cs.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    ToolCard(
-                        icon = Icons.Outlined.ContentCut,
-                        title = stringResource(R.string.tool_trim_title),
-                        desc = stringResource(R.string.tool_trim_desc),
-                        accent = cs.primary,
-                        onClick = { openTool(ToolType.TRIM) },
-                        modifier = Modifier.weight(1f).testTag("tool_trim_card")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.nav_tools),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = cs.onBackground
                     )
-                    ToolCard(
-                        icon = Icons.Outlined.GifBox,
-                        title = stringResource(R.string.tool_gif_title),
-                        desc = stringResource(R.string.tool_gif_desc),
-                        accent = cs.secondary,
-                        onClick = { openTool(ToolType.GIF) },
-                        modifier = Modifier.weight(1f).testTag("tool_gif_card")
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = stringResource(R.string.tools_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = cs.onSurfaceVariant
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    ToolCard(
-                        icon = Icons.Outlined.Compress,
-                        title = stringResource(R.string.tool_compress_title),
-                        desc = stringResource(R.string.tool_compress_desc),
-                        accent = extra.statusWarning,
-                        onClick = { openTool(ToolType.COMPRESS) },
-                        modifier = Modifier.weight(1f).testTag("tool_compress_card")
-                    )
-                    ToolCard(
-                        icon = Icons.Outlined.AudioFile,
-                        title = stringResource(R.string.tool_audio_title),
-                        desc = stringResource(R.string.tool_audio_desc),
-                        accent = extra.statusReady,
-                        onClick = { openTool(ToolType.EXTRACT_AUDIO) },
-                        modifier = Modifier.weight(1f).testTag("tool_audio_card")
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    ToolCard(
-                        icon = Icons.Outlined.Image,
+                Text(
+                    text = "06",
+                    fontFamily = JetBrainsMono,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = cs.onSurfaceVariant
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+            HorizontalDivider(color = extra.borderSubtle, thickness = 1.dp)
+            Spacer(Modifier.height(14.dp))
+
+            // Primary Editorial Featured Row (Trim & Compress)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                EditorialToolRow(
+                    index = "01",
+                    icon = Icons.Outlined.ContentCut,
+                    title = stringResource(R.string.tool_trim_title),
+                    desc = stringResource(R.string.tool_trim_desc),
+                    onClick = { openTool(ToolType.TRIM) },
+                    modifier = Modifier.testTag("tool_trim_card")
+                )
+                EditorialToolRow(
+                    index = "02",
+                    icon = Icons.Outlined.BurstMode,
+                    title = stringResource(R.string.tool_gif_title),
+                    desc = stringResource(R.string.tool_gif_desc),
+                    onClick = { openTool(ToolType.GIF) },
+                    modifier = Modifier.testTag("tool_gif_card")
+                )
+                EditorialToolRow(
+                    index = "03",
+                    icon = Icons.Outlined.Compress,
+                    title = stringResource(R.string.tool_compress_title),
+                    desc = stringResource(R.string.tool_compress_desc),
+                    onClick = { openTool(ToolType.COMPRESS) },
+                    modifier = Modifier.testTag("tool_compress_card")
+                )
+                EditorialToolRow(
+                    index = "04",
+                    icon = Icons.Outlined.GraphicEq,
+                    title = stringResource(R.string.tool_audio_title),
+                    desc = stringResource(R.string.tool_audio_desc),
+                    onClick = { openTool(ToolType.EXTRACT_AUDIO) },
+                    modifier = Modifier.testTag("tool_audio_card")
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    EditorialToolCompact(
+                        index = "05",
+                        icon = Icons.Outlined.PhotoFilter,
                         title = stringResource(R.string.tool_frame_title),
                         desc = stringResource(R.string.tool_frame_desc),
-                        accent = cs.secondary,
                         onClick = { openTool(ToolType.EXTRACT_FRAME) },
                         modifier = Modifier.weight(1f).testTag("tool_frame_card")
                     )
-                    ToolCard(
-                        icon = Icons.Outlined.VideoFile,
+                    EditorialToolCompact(
+                        index = "06",
+                        icon = Icons.Outlined.MovieCreation,
                         title = stringResource(R.string.tool_import_title),
                         desc = stringResource(R.string.tool_import_desc),
-                        accent = cs.primary,
                         onClick = { openTool(ToolType.TRIM) },
                         modifier = Modifier.weight(1f).testTag("tool_import_card")
                     )
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // Quick Settings Tile Guide Card
+            // Outlined Quick Settings Tile Note
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = cs.surface,
                 border = BorderStroke(1.dp, extra.borderSubtle),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = cs.secondaryContainer,
-                        modifier = Modifier.size(46.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.Tune, contentDescription = null, tint = cs.secondary)
-                        }
-                    }
-                    Spacer(Modifier.width(14.dp))
+                    Icon(
+                        imageVector = Icons.Outlined.Tune,
+                        contentDescription = null,
+                        tint = cs.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.tool_qs_tile_title), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = stringResource(R.string.tool_qs_tile_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = cs.onSurface
+                        )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            stringResource(R.string.tool_qs_tile_desc),
+                            text = stringResource(R.string.tool_qs_tile_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = cs.onSurfaceVariant
                         )
                     }
                 }
             }
+            Spacer(Modifier.height(12.dp))
         }
     }
 
@@ -260,11 +285,11 @@ fun ToolsScreen(
 }
 
 @Composable
-private fun ToolCard(
+private fun EditorialToolRow(
+    index: String,
     icon: ImageVector,
     title: String,
     desc: String,
-    accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -272,31 +297,114 @@ private fun ToolCard(
     val extra = LocalClearRecColors.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(12.dp),
         color = cs.surface,
         border = BorderStroke(1.dp, extra.borderSubtle),
-        modifier = modifier.height(132.dp)
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = index,
+                fontFamily = JetBrainsMono,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = cs.primary,
+                modifier = Modifier.width(26.dp)
+            )
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = cs.onSurface,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = cs.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = desc,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = cs.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditorialToolCompact(
+    index: String,
+    icon: ImageVector,
+    title: String,
+    desc: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    val extra = LocalClearRecColors.current
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = cs.surface,
+        border = BorderStroke(1.dp, extra.borderSubtle),
+        modifier = modifier.height(116.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = accent.copy(alpha = 0.14f),
-                modifier = Modifier.size(40.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(22.dp))
-                }
+                Text(
+                    text = index,
+                    fontFamily = JetBrainsMono,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = cs.primary
+                )
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = cs.onSurface,
+                    modifier = Modifier.size(21.dp)
+                )
             }
             Column {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = cs.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    desc,
+                    text = desc,
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant,
                     maxLines = 2,
@@ -359,7 +467,7 @@ private fun ToolWorkspaceDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(18.dp),
             color = cs.surface,
             border = BorderStroke(1.dp, extra.borderSubtle)
         ) {
@@ -377,7 +485,7 @@ private fun ToolWorkspaceDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(168.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(cs.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -410,12 +518,12 @@ private fun ToolWorkspaceDialog(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(6, 8, 12).forEach { f ->
-                                        SelectPill("$f FPS", gifFps == f) { gifFps = f }
+                                        EditorialSelectPill("$f FPS", gifFps == f) { gifFps = f }
                                     }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(240, 320, 420).forEach { w ->
-                                        SelectPill("${w}px", gifWidth == w) { gifWidth = w }
+                                        EditorialSelectPill("${w}px", gifWidth == w) { gifWidth = w }
                                     }
                                 }
                             }
@@ -425,9 +533,9 @@ private fun ToolWorkspaceDialog(
                         Text("${stringResource(R.string.tool_quality)}: ${compressQuality}%", style = MaterialTheme.typography.labelMedium)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SelectPill("Low (40%)", compressQuality == 40) { compressQuality = 40 }
-                            SelectPill("Medium (65%)", compressQuality == 65) { compressQuality = 65 }
-                            SelectPill("High (80%)", compressQuality == 80) { compressQuality = 80 }
+                            EditorialSelectPill("Low 40%", compressQuality == 40) { compressQuality = 40 }
+                            EditorialSelectPill("Med 65%", compressQuality == 65) { compressQuality = 65 }
+                            EditorialSelectPill("High 80%", compressQuality == 80) { compressQuality = 80 }
                         }
                     }
                     ToolType.EXTRACT_FRAME -> {
@@ -446,21 +554,27 @@ private fun ToolWorkspaceDialog(
                     Text(
                         "${stringResource(R.string.tool_processing)} ${(toolJob.progress * 100).toInt()}%",
                         style = MaterialTheme.typography.labelMedium,
-                        color = cs.secondary
+                        color = cs.primary
                     )
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(
                         progress = { toolJob.progress },
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
                     )
                     Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = onCancelJob, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = onCancelJob,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, extra.borderSubtle),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
                         Text(stringResource(R.string.studio_cancel))
                     }
                 } else if (toolJob.outputUri != null) {
                     Surface(
-                        color = cs.secondaryContainer,
-                        shape = RoundedCornerShape(14.dp),
+                        color = cs.secondaryContainer.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, cs.secondary.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -507,10 +621,11 @@ private fun ToolWorkspaceDialog(
                                 ToolType.EXTRACT_FRAME -> onRunExtractFrame(uri, (durationMs * frameFrac).toLong())
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = cs.primary),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
                     ) {
-                        Text(stringResource(R.string.tool_export))
+                        Text(stringResource(R.string.tool_export), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -519,16 +634,22 @@ private fun ToolWorkspaceDialog(
 }
 
 @Composable
-private fun SelectPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun EditorialSelectPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val extra = LocalClearRecColors.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (selected) cs.secondaryContainer else cs.surfaceVariant,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) cs.primaryContainer else cs.surface,
+        border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
         modifier = Modifier.height(48.dp)
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant
+            )
         }
     }
 }

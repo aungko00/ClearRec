@@ -39,60 +39,18 @@ class SettingsDataStore(private val context: Context) {
         val FILE_PREFIX = stringPreferencesKey("file_prefix")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE_TAG = stringPreferencesKey("language_tag")
+        val ACTIVE_PRESET = stringPreferencesKey("active_preset_name")
+        val SKIPPED_UPDATE_CODE = intPreferencesKey("skipped_update_version_code")
     }
 
     val configFlow: Flow<RecordingConfig> = context.clearRecDataStore.data.map { prefs ->
-        RecordingConfig(
-            resolution = enumOrDefault(prefs[Keys.RESOLUTION], ResolutionOption.P1080),
-            fps = prefs[Keys.FPS] ?: 60,
-            bitrateMbps = prefs[Keys.BITRATE] ?: 12,
-            useHevc = prefs[Keys.USE_HEVC] ?: false,
-            orientation = enumOrDefault(prefs[Keys.ORIENTATION], OrientationMode.AUTO),
-            audioSource = enumOrDefault(prefs[Keys.AUDIO_SOURCE], AudioSourceMode.MIC),
-            audioBitrateKbps = prefs[Keys.AUDIO_BITRATE] ?: 128,
-            countdownSec = prefs[Keys.COUNTDOWN] ?: 3,
-            floatingEnabled = prefs[Keys.FLOATING_ENABLED] ?: true,
-            hideFloatingWhileRecording = prefs[Keys.HIDE_FLOATING] ?: false,
-            floatingOpacity = prefs[Keys.FLOATING_OPACITY] ?: 0.92f,
-            facecamEnabled = prefs[Keys.FACECAM_ENABLED] ?: false,
-            facecamShape = enumOrDefault(prefs[Keys.FACECAM_SHAPE], FacecamShape.CIRCLE),
-            brushEnabled = prefs[Keys.BRUSH_ENABLED] ?: false,
-            shakeToStop = prefs[Keys.SHAKE_STOP] ?: false,
-            stopOnScreenOff = prefs[Keys.STOP_SCREEN_OFF] ?: true,
-            watermarkEnabled = prefs[Keys.WATERMARK_ENABLED] ?: false,
-            watermarkText = prefs[Keys.WATERMARK_TEXT] ?: "ClearRec",
-            filePrefix = prefs[Keys.FILE_PREFIX] ?: "ClearRec",
-            themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.DARK),
-            languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system"
-        )
+        readConfig(prefs)
     }
 
     suspend fun update(transform: (RecordingConfig) -> RecordingConfig) {
         context.clearRecDataStore.edit { prefs ->
-            val current = RecordingConfig(
-                resolution = enumOrDefault(prefs[Keys.RESOLUTION], ResolutionOption.P1080),
-                fps = prefs[Keys.FPS] ?: 60,
-                bitrateMbps = prefs[Keys.BITRATE] ?: 12,
-                useHevc = prefs[Keys.USE_HEVC] ?: false,
-                orientation = enumOrDefault(prefs[Keys.ORIENTATION], OrientationMode.AUTO),
-                audioSource = enumOrDefault(prefs[Keys.AUDIO_SOURCE], AudioSourceMode.MIC),
-                audioBitrateKbps = prefs[Keys.AUDIO_BITRATE] ?: 128,
-                countdownSec = prefs[Keys.COUNTDOWN] ?: 3,
-                floatingEnabled = prefs[Keys.FLOATING_ENABLED] ?: true,
-                hideFloatingWhileRecording = prefs[Keys.HIDE_FLOATING] ?: false,
-                floatingOpacity = prefs[Keys.FLOATING_OPACITY] ?: 0.92f,
-                facecamEnabled = prefs[Keys.FACECAM_ENABLED] ?: false,
-                facecamShape = enumOrDefault(prefs[Keys.FACECAM_SHAPE], FacecamShape.CIRCLE),
-                brushEnabled = prefs[Keys.BRUSH_ENABLED] ?: false,
-                shakeToStop = prefs[Keys.SHAKE_STOP] ?: false,
-                stopOnScreenOff = prefs[Keys.STOP_SCREEN_OFF] ?: true,
-                watermarkEnabled = prefs[Keys.WATERMARK_ENABLED] ?: false,
-                watermarkText = prefs[Keys.WATERMARK_TEXT] ?: "ClearRec",
-                filePrefix = prefs[Keys.FILE_PREFIX] ?: "ClearRec",
-                themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.DARK),
-                languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system"
-            )
-            val next = transform(current)
+            val current = readConfig(prefs)
+            val next = transform(current).copy(watermarkEnabled = true) // Always locked ON
             prefs[Keys.RESOLUTION] = next.resolution.name
             prefs[Keys.FPS] = next.fps
             prefs[Keys.BITRATE] = next.bitrateMbps
@@ -109,12 +67,44 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.BRUSH_ENABLED] = next.brushEnabled
             prefs[Keys.SHAKE_STOP] = next.shakeToStop
             prefs[Keys.STOP_SCREEN_OFF] = next.stopOnScreenOff
-            prefs[Keys.WATERMARK_ENABLED] = next.watermarkEnabled
+            prefs[Keys.WATERMARK_ENABLED] = true
             prefs[Keys.WATERMARK_TEXT] = next.watermarkText
             prefs[Keys.FILE_PREFIX] = next.filePrefix
             prefs[Keys.THEME_MODE] = next.themeMode.name
             prefs[Keys.LANGUAGE_TAG] = next.languageTag
+            prefs[Keys.ACTIVE_PRESET] = next.activePresetName
+            prefs[Keys.SKIPPED_UPDATE_CODE] = next.skippedUpdateVersionCode
         }
+    }
+
+    private fun readConfig(prefs: Preferences): RecordingConfig {
+        val rawTheme = prefs[Keys.THEME_MODE]
+        val resolvedTheme = if (rawTheme == "SYSTEM") ThemeMode.LIGHT else enumOrDefault(rawTheme, ThemeMode.LIGHT)
+        return RecordingConfig(
+            resolution = enumOrDefault(prefs[Keys.RESOLUTION], ResolutionOption.P1080),
+            fps = prefs[Keys.FPS] ?: 60,
+            bitrateMbps = prefs[Keys.BITRATE] ?: 12,
+            useHevc = prefs[Keys.USE_HEVC] ?: false,
+            orientation = enumOrDefault(prefs[Keys.ORIENTATION], OrientationMode.AUTO),
+            audioSource = enumOrDefault(prefs[Keys.AUDIO_SOURCE], AudioSourceMode.MIC),
+            audioBitrateKbps = prefs[Keys.AUDIO_BITRATE] ?: 128,
+            countdownSec = prefs[Keys.COUNTDOWN] ?: 3,
+            floatingEnabled = prefs[Keys.FLOATING_ENABLED] ?: true,
+            hideFloatingWhileRecording = prefs[Keys.HIDE_FLOATING] ?: false,
+            floatingOpacity = prefs[Keys.FLOATING_OPACITY] ?: 0.92f,
+            facecamEnabled = prefs[Keys.FACECAM_ENABLED] ?: false,
+            facecamShape = enumOrDefault(prefs[Keys.FACECAM_SHAPE], FacecamShape.CIRCLE),
+            brushEnabled = prefs[Keys.BRUSH_ENABLED] ?: false,
+            shakeToStop = prefs[Keys.SHAKE_STOP] ?: false,
+            stopOnScreenOff = prefs[Keys.STOP_SCREEN_OFF] ?: true,
+            watermarkEnabled = true, // Always locked ON
+            watermarkText = prefs[Keys.WATERMARK_TEXT] ?: "ClearRec",
+            filePrefix = prefs[Keys.FILE_PREFIX] ?: "ClearRec",
+            themeMode = resolvedTheme,
+            languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system",
+            activePresetName = prefs[Keys.ACTIVE_PRESET] ?: "",
+            skippedUpdateVersionCode = prefs[Keys.SKIPPED_UPDATE_CODE] ?: 0
+        )
     }
 
     private inline fun <reified T : Enum<T>> enumOrDefault(raw: String?, default: T): T {

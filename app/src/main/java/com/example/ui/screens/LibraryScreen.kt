@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import android.widget.MediaController
-import android.widget.VideoView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -86,6 +84,8 @@ import com.example.data.MediaItem
 import com.example.data.MediaKind
 import com.example.data.SortOrder
 import com.example.data.ToolType
+import com.example.ui.components.TextureVideoPlayer
+import com.example.ui.components.VideoFrameThumbnail
 import com.example.ui.theme.LocalClearRecColors
 
 @Composable
@@ -387,31 +387,21 @@ fun LibraryScreen(
 
                     Spacer(Modifier.height(8.dp))
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(260.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.Black),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (item.kind == MediaKind.VIDEO || item.kind == MediaKind.AUDIO) {
-                            AndroidView(
-                                factory = { ctx ->
-                                    VideoView(ctx).apply {
-                                        setVideoURI(item.uri)
-                                        val controller = MediaController(ctx)
-                                        controller.setAnchorView(this)
-                                        setMediaController(controller)
-                                        setOnPreparedListener { mp ->
-                                            mp.isLooping = false
-                                            start()
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
+                    if (item.kind == MediaKind.VIDEO || item.kind == MediaKind.AUDIO) {
+                        TextureVideoPlayer(
+                            uri = item.uri,
+                            isAudioOnly = item.kind == MediaKind.AUDIO,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(260.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.Black),
+                            contentAlignment = Alignment.Center
+                        ) {
                             AsyncImage(
                                 model = item.uri,
                                 contentDescription = item.displayName,
@@ -500,16 +490,16 @@ private fun FilterChipPill(label: String, selected: Boolean, onClick: () -> Unit
     val extra = LocalClearRecColors.current
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (selected) cs.primaryContainer else cs.surface,
-        border = BorderStroke(1.dp, if (selected) cs.primary.copy(alpha = 0.6f) else extra.borderSubtle),
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) cs.primary else cs.surface,
+        border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
         modifier = Modifier.height(48.dp)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                color = if (selected) cs.onPrimary else cs.onSurface,
                 maxLines = 1
             )
         }
@@ -600,7 +590,12 @@ private fun MediaListRow(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
-                    MediaKind.VIDEO -> Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = cs.primary, modifier = Modifier.size(28.dp))
+                    MediaKind.VIDEO -> VideoFrameThumbnail(
+                        uri = item.uri,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = cs.primary, modifier = Modifier.size(28.dp))
+                    }
                 }
                 if (selected) {
                     Box(
@@ -682,18 +677,28 @@ private fun MediaGridCard(
                     .background(cs.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                if (item.kind == MediaKind.SCREENSHOT || item.kind == MediaKind.GIF) {
-                    AsyncImage(
+                when (item.kind) {
+                    MediaKind.SCREENSHOT, MediaKind.GIF -> AsyncImage(
                         model = item.uri,
                         contentDescription = item.displayName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
-                } else {
-                    Icon(
-                        imageVector = if (item.kind == MediaKind.AUDIO) Icons.Outlined.AudioFile else Icons.Rounded.VideoLibrary,
+                    MediaKind.VIDEO -> VideoFrameThumbnail(
+                        uri = item.uri,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VideoLibrary,
+                            contentDescription = null,
+                            tint = cs.primary,
+                            modifier = Modifier.size(34.dp)
+                        )
+                    }
+                    MediaKind.AUDIO -> Icon(
+                        imageVector = Icons.Outlined.AudioFile,
                         contentDescription = null,
-                        tint = if (item.kind == MediaKind.VIDEO) cs.primary else cs.secondary,
+                        tint = cs.secondary,
                         modifier = Modifier.size(34.dp)
                     )
                 }
@@ -733,10 +738,21 @@ private fun MediaGridCard(
 
 @Composable
 private fun ActionChipBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val extra = LocalClearRecColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onClick) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(12.dp),
+            color = cs.surfaceVariant.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, extra.borderSubtle),
+            modifier = Modifier.size(48.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = label, tint = cs.onSurface, modifier = Modifier.size(20.dp))
+            }
         }
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1)
     }
 }

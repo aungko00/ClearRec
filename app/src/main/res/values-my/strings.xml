@@ -124,7 +124,9 @@
     <string name="settings_theme">အပြင်အဆင်</string>
     <string name="settings_theme_system">ဖုန်းအတိုင်း</string>
     <string name="settings_theme_dark">Dark Studio</string>
-    <string name="settings_theme_light">အလင်းရောင်</string>
+    <string name="settings_theme_light">အလင်းရောင် (Light)</string>
+    <string name="settings_theme_ocean">Ocean Blue</string>
+    <string name="settings_theme_sage">Soft Sage</string>
     <string name="settings_language">ဘာသာစကား</string>
     <string name="settings_language_system">စက်အတိုင်း</string>
     <string name="settings_file_prefix">ဖိုင်အမည်ရှေ့ဆက်</string>
@@ -153,6 +155,7 @@
     <string name="back">နောက်သို့</string>
     <string name="close">ပိတ်</string>
     <string name="state_on">ဖွင့်</string>
+    <string name="state_on_locked">ဖွင့် · ပိတ်မရ</string>
     <string name="state_off">ပိတ်</string>
 
     <!-- Permission Gate -->
@@ -173,6 +176,7 @@
     <string name="toast_camera_required">Facecam အတွက် ကင်မရာခွင့်ပြုချက် ဖွင့်ပါ</string>
     <string name="toast_rotate_landscape">Landscape အပြည့်မှတ်ရန် ဖုန်းကို အလျားလိုက်လှည့်ပါ</string>
     <string name="toast_pause_failed">ခဏရပ်၍ မရသေးပါ</string>
+    <string name="toast_watermark_locked">ClearRec ရေစာကို အမြဲဖွင့်ထားရန် Lock ချထားပါသည်</string>
 
     <!-- Recommendation Badges -->
     <string name="badge_low_light">ဖုန်းနိမ့် · ပေါ့ပါး</string>
@@ -199,8 +203,10 @@
     <string name="badge_balanced">မျှတ</string>
     <string name="badge_long_prep">ပြင်ဆင်ချိန်ရှည်</string>
     <string name="badge_wide_view">မြင်ကွင်းကျယ်</string>
-    <string name="badge_rec_oled">အကြံပြု · OLED</string>
-    <string name="badge_daylight">နေ့အလင်း</string>
+    <string name="badge_rec_oled">OLED အနက်</string>
+    <string name="badge_daylight">DEFAULT · အကြံပြု</string>
+    <string name="badge_ocean">အပြာနု</string>
+    <string name="badge_sage">စိမ်းနုအေး</string>
     <string name="badge_auto">အလိုအလျောက်</string>
 
     <!-- Option Descriptions -->
@@ -239,11 +245,20 @@
     <string name="desc_fc_circle">ဂိမ်းခလုတ်များ မဖုံးအောင် ကျစ်လျစ်သော အဝိုင်းပုံစံ။</string>
     <string name="desc_fc_square">မျက်နှာနှင့် နောက်ခံပိုမြင်ရသော ထောင့်ဝိုင်းပုံစံ။</string>
     <string name="desc_theme_dark">မျက်စိအေးပြီး AMOLED ဖုန်းဘက်ထရီချွေတာသည့် အနက်ရောင်။</string>
-    <string name="desc_theme_light">နေ့အလင်းတွင် စာသားပြတ်သားထင်ရှားသည့် အဖြူရောင်။</string>
+    <string name="desc_theme_light">ကြည်လင်ပြတ်သားပြီး Default အဖြစ်ထားသော အလင်းရောင် Theme။</string>
+    <string name="desc_theme_ocean">အေးမြသန့်ရှင်းသော ပင်လယ်ပြာရောင် Theme။</string>
+    <string name="desc_theme_sage">မျက်စိအေးသည့် အစိမ်းနုရောင် Theme။</string>
     <string name="desc_theme_system">ဖုန်းစနစ်၏ Dark/Light အချိန်အတိုင်း အလိုအလျောက်ပြောင်းမည်။</string>
 
     <!-- GitHub In-App Updater -->
     <string name="update_title">App Update စစ်ဆေးရန်</string>
+    <string name="update_available_title">App Update အသစ်ရှိပါသည်</string>
+    <string name="update_ready_subtitle">ClearRec ဗားရှင်းအသစ်ကို Install တင်ရန် အသင့်ဖြစ်ပါပြီ</string>
+    <string name="update_label_current">လက်ရှိဗားရှင်း</string>
+    <string name="update_label_new">ဗားရှင်းအသစ်</string>
+    <string name="update_whats_new">ပြောင်းလဲမှုများ</string>
+    <string name="update_default_notes">အမှားများပြင်ဆင်ပြီး စွမ်းဆောင်ရည် တိုးတက်စေထားပါသည်။</string>
+    <string name="update_skip_version">ဒီဗားရှင်းကို ကျော်မည်</string>
     <string name="update_check">Update အသစ် စစ်ဆေးမည်</string>
     <string name="update_checking">GitHub Releases တွင် စစ်ဆေးနေသည်…</string>
     <string name="update_current_version">လက်ရှိဗားရှင်း: v%1$s (%2$d)</string>

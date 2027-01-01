@@ -131,6 +131,8 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_dark">Dark Studio</string>
     <string name="settings_theme_light">Light Mode</string>
+    <string name="settings_theme_ocean">Ocean Blue</string>
+    <string name="settings_theme_sage">Soft Sage</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Device Default</string>
     <string name="settings_file_prefix">File Prefix</string>
@@ -161,6 +163,7 @@
     <string name="back">Back</string>
     <string name="close">Close</string>
     <string name="state_on">ON</string>
+    <string name="state_on_locked">ON · LOCKED</string>
     <string name="state_off">OFF</string>
 
     <!-- Permission Gate -->
@@ -181,6 +184,7 @@
     <string name="toast_camera_required">Grant Camera permission for Facecam</string>
     <string name="toast_rotate_landscape">Rotate phone sideways for wide landscape capture</string>
     <string name="toast_pause_failed">Pause is unavailable right now</string>
+    <string name="toast_watermark_locked">ClearRec watermark is always ON</string>
 
     <!-- Recommendation Badges -->
     <string name="badge_low_light">LOW PHONE · LIGHT</string>
@@ -207,8 +211,10 @@
     <string name="badge_balanced">BALANCED</string>
     <string name="badge_long_prep">LONG PREP</string>
     <string name="badge_wide_view">WIDE VIEW</string>
-    <string name="badge_rec_oled">RECOMMENDED · OLED</string>
-    <string name="badge_daylight">DAYLIGHT</string>
+    <string name="badge_rec_oled">OLED DARK</string>
+    <string name="badge_daylight">DEFAULT · RECOMMENDED</string>
+    <string name="badge_ocean">COOL BLUE</string>
+    <string name="badge_sage">CALM GREEN</string>
     <string name="badge_auto">AUTO</string>
 
     <!-- Option Descriptions -->
@@ -247,17 +253,26 @@
     <string name="desc_fc_circle">Compact bubble that covers less game UI.</string>
     <string name="desc_fc_square">Wider frame view for face tutorials.</string>
     <string name="desc_theme_dark">High-contrast obsidian studio that saves AMOLED battery.</string>
-    <string name="desc_theme_light">Crisp porcelain light theme for bright outdoors.</string>
+    <string name="desc_theme_light">Crisp porcelain light theme for bright clarity.</string>
+    <string name="desc_theme_ocean">Deep coastal slate and calm cyan accents.</string>
+    <string name="desc_theme_sage">Soft botanical paper tones for relaxed viewing.</string>
     <string name="desc_theme_system">Follows your phone dark/light schedule automatically.</string>
 
     <!-- GitHub In-App Updater -->
     <string name="update_title">App Update</string>
+    <string name="update_available_title">App Update Available</string>
+    <string name="update_ready_subtitle">A newer version of ClearRec is ready to install</string>
+    <string name="update_label_current">Current version</string>
+    <string name="update_label_new">New version</string>
+    <string name="update_whats_new">What\'s New</string>
+    <string name="update_default_notes">Bug fixes and performance improvements.</string>
+    <string name="update_skip_version">Skip this version</string>
     <string name="update_check">Check for Updates</string>
     <string name="update_checking">Checking GitHub Releases…</string>
     <string name="update_current_version">Current: v%1$s (%2$d)</string>
     <string name="update_available">Update available: v%1$s (%2$d)</string>
     <string name="update_up_to_date">You are on the latest version (v%1$s)</string>
-    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_download_install">Download &amp; Install Update</string>
     <string name="update_downloading">Downloading update… %1$d%%</string>
     <string name="update_install_now">Install Update</string>
     <string name="update_install_hint">Tap Install to update in-place without losing recordings or settings.</string>

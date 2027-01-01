@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -181,9 +182,16 @@ fun ClearRecRoot(
                                 val next = opts[(opts.indexOf(config.countdownSec).coerceAtLeast(0) + 1) % opts.size]
                                 viewModel.setCountdown(next)
                             },
-                            onToggleWatermark = { viewModel.setWatermarkEnabled(!config.watermarkEnabled) },
+                            onToggleWatermark = {
+                                Toast.makeText(
+                                    localizedContext,
+                                    localizedContext.getString(R.string.toast_watermark_locked),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
                             onToggleThemeQuick = {
-                                val next = if (config.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+                                val modes = ThemeMode.entries
+                                val next = modes[(modes.indexOf(config.themeMode) + 1) % modes.size]
                                 viewModel.setThemeMode(next)
                             },
                             onOpenLibrary = { currentTab = 1 },
@@ -275,6 +283,7 @@ fun ClearRecRoot(
                             onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
                             onDownloadInstallUpdate = viewModel::downloadAndInstallUpdate,
                             onCancelUpdateDownload = viewModel::cancelUpdateDownload,
+                            onSkipUpdateVersion = viewModel::skipUpdateVersion,
                             onInstallDownloadedApk = viewModel::installDownloadedApk,
                             onResetUpdateState = viewModel::resetUpdateState,
                             modifier = mod
@@ -380,6 +389,7 @@ fun ClearRecRoot(
                     onCheck = { viewModel.checkForUpdates(silent = false) },
                     onDownloadInstall = viewModel::downloadAndInstallUpdate,
                     onCancelDownload = viewModel::cancelUpdateDownload,
+                    onSkipVersion = viewModel::skipUpdateVersion,
                     onInstallNow = viewModel::installDownloadedApk,
                     onDismiss = viewModel::dismissAutoUpdatePrompt
                 )

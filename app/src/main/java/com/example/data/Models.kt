@@ -90,11 +90,13 @@ data class RecordingConfig(
     val brushEnabled: Boolean = false,
     val shakeToStop: Boolean = false,
     val stopOnScreenOff: Boolean = true,
-    val watermarkEnabled: Boolean = false,
+    val watermarkEnabled: Boolean = true,
     val watermarkText: String = "ClearRec",
     val filePrefix: String = "ClearRec",
-    val themeMode: ThemeMode = ThemeMode.DARK,
-    val languageTag: String = "system"
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val languageTag: String = "system",
+    val activePresetName: String = "",
+    val skippedUpdateVersionCode: Int = 0
 )
 
 data class MediaItem(

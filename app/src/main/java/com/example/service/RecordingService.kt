@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.Sensor
@@ -35,6 +36,7 @@ import android.provider.Settings
 import android.view.Display
 import android.view.Surface
 import android.view.WindowManager
+import android.widget.RemoteViews
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -128,8 +130,9 @@ class RecordingService : Service(), SensorEventListener {
     private var floatingOpacity = 0.92f
     private var brushAllowed = false
     private var facecamAllowed = false
-    private var watermarkEnabled = false
+    private var watermarkEnabled = true
     private var watermarkText = "ClearRec"
+    private var activeSpecLine = "1080p · 60 FPS"
     private var shakeEnabled = false
     private var lastShakeMs = 0L
     private var stopOnScreenOff = true
@@ -236,7 +239,7 @@ class RecordingService : Service(), SensorEventListener {
         floatingOpacity = intent.getFloatExtra(EXTRA_FLOATING_OPACITY, 0.92f).coerceIn(0.35f, 1.0f)
         facecamAllowed = wantFacecam
         brushAllowed = wantBrush
-        watermarkEnabled = intent.getBooleanExtra(EXTRA_WATERMARK_ENABLED, false)
+        watermarkEnabled = true // Always locked ON
         watermarkText = intent.getStringExtra(EXTRA_WATERMARK_TEXT).orEmpty().ifBlank { "ClearRec" }
         facecamShape = runCatching {
             FacecamShape.valueOf(intent.getStringExtra(EXTRA_FACECAM_SHAPE) ?: FacecamShape.CIRCLE.name)
@@ -265,6 +268,7 @@ class RecordingService : Service(), SensorEventListener {
         val prefix = intent.getStringExtra(EXTRA_PREFIX).orEmpty().ifBlank { "ClearRec" }
 
         videoBitrateBps = bitrateMbps * 1_000_000
+        activeSpecLine = "${resolution.label} · $fps FPS · ${if (useHevc) "HEVC" else "H.264"}"
 
         // Read live display bounds and rotation via DisplayManager (no black pillarbox bars!)
         val (screenW, screenH, dpi) = queryDisplayBounds()
@@ -387,7 +391,7 @@ class RecordingService : Service(), SensorEventListener {
                     }.also { it.show(facecamShape) }
                 }
             }
-            if (watermarkEnabled && canOverlay) {
+            if (canOverlay) {
                 watermarkManager = WatermarkOverlayManager(uiContext).also { it.show(watermarkText) }
             }
             // Brush stays ready as a button on the Floating Pill & Live Card when enabled; tapping opens canvas.
@@ -435,6 +439,10 @@ class RecordingService : Service(), SensorEventListener {
                 }
                 val text = FormatUtils.formatDuration(elapsedMs)
                 floatingManager?.updateStatus(text, isPaused)
+                if (Settings.canDrawOverlays(this@RecordingService)) {
+                    watermarkManager?.reassert()
+                        ?: run { watermarkManager = WatermarkOverlayManager(uiContext).also { it.show(watermarkText) } }
+                }
                 notificationManager.notify(NOTIF_ID, buildNotification(isPaused, text))
                 syncRecordingState()
             }
@@ -468,7 +476,7 @@ class RecordingService : Service(), SensorEventListener {
         brushAllowed = cfg.brushEnabled
         facecamAllowed = cfg.facecamEnabled
         facecamShape = cfg.facecamShape
-        watermarkEnabled = cfg.watermarkEnabled
+        watermarkEnabled = true // Always locked ON
         watermarkText = cfg.watermarkText.ifBlank { "ClearRec" }
         shakeEnabled = cfg.shakeToStop
         stopOnScreenOff = cfg.stopOnScreenOff
@@ -504,12 +512,10 @@ class RecordingService : Service(), SensorEventListener {
             floatingManager?.hide()
         }
 
-        // Strictly show/update/hide Watermark overlay
-        if (canOverlay && watermarkEnabled) {
+        // Watermark is always locked ON whenever overlay permission is granted
+        if (canOverlay) {
             val wm = watermarkManager ?: WatermarkOverlayManager(uiContext).also { watermarkManager = it }
             wm.show(watermarkText)
-        } else {
-            watermarkManager?.hide()
         }
 
         // Strictly sync Shake-to-Stop sensor listener
@@ -855,23 +861,65 @@ class RecordingService : Service(), SensorEventListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        val titleText = uiContext.getString(
+            if (isPaused) R.string.notif_paused_title else R.string.notif_recording_title
+        )
+        val badgeText = if (isPaused) "PAUSED" else "REC"
+        val badgeBg = if (isPaused) R.drawable.bg_notif_badge_paused else R.drawable.bg_notif_badge_live
+        val badgeColorRes = if (isPaused) R.color.notif_badge_paused_text else R.color.notif_badge_live_text
+        val badgeColor = ContextCompat.getColor(this, badgeColorRes)
+        val pauseLabel = uiContext.getString(if (isPaused) R.string.studio_resume else R.string.studio_pause)
+        val pauseIcon = if (isPaused) R.drawable.ic_flt_play else R.drawable.ic_flt_pause
+        val shotLabel = uiContext.getString(R.string.studio_snapshot)
+        val stopLabel = uiContext.getString(R.string.studio_stop)
+
+        val compactView = RemoteViews(packageName, R.layout.notification_recording_compact).apply {
+            setTextViewText(R.id.notif_title, uiContext.getString(R.string.app_name))
+            setTextViewText(R.id.notif_badge, badgeText)
+            setInt(R.id.notif_badge, "setBackgroundResource", badgeBg)
+            setTextColor(R.id.notif_badge, badgeColor)
+            setTextViewText(R.id.notif_timer, elapsedText)
+            setTextViewText(R.id.notif_stop_label_compact, stopLabel)
+            setOnClickPendingIntent(R.id.notif_btn_stop_compact, stopIntent)
+        }
+
+        val expandedView = RemoteViews(packageName, R.layout.notification_recording_expanded).apply {
+            setTextViewText(R.id.notif_title, titleText)
+            setTextViewText(R.id.notif_badge, badgeText)
+            setInt(R.id.notif_badge, "setBackgroundResource", badgeBg)
+            setTextColor(R.id.notif_badge, badgeColor)
+            setTextViewText(R.id.notif_spec, activeSpecLine)
+            setTextViewText(R.id.notif_timer, elapsedText)
+            setImageViewResource(R.id.notif_pause_icon, pauseIcon)
+            setTextViewText(R.id.notif_pause_label, pauseLabel)
+            setTextViewText(R.id.notif_shot_label, shotLabel)
+            setTextViewText(R.id.notif_stop_label, stopLabel)
+            setOnClickPendingIntent(R.id.notif_btn_pause, pauseIntent)
+            setOnClickPendingIntent(R.id.notif_btn_snapshot, shotIntent)
+            setOnClickPendingIntent(R.id.notif_btn_stop, stopIntent)
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tile_record)
-            .setContentTitle(
-                uiContext.getString(if (isPaused) R.string.notif_paused_title else R.string.notif_recording_title)
-            )
+            .setColor(ContextCompat.getColor(this, R.color.notif_badge_live_text))
+            .setContentTitle(titleText)
             .setContentText(elapsedText)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(compactView)
+            .setCustomBigContentView(expandedView)
             .setContentIntent(openIntent)
-            .addAction(
-                0,
-                uiContext.getString(if (isPaused) R.string.studio_resume else R.string.studio_pause),
-                pauseIntent
-            )
-            .addAction(0, uiContext.getString(R.string.studio_snapshot), shotIntent)
-            .addAction(0, uiContext.getString(R.string.studio_stop), stopIntent)
             .build()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (RecordingStateHolder.isRecordingActive && Settings.canDrawOverlays(this)) {
+            mainHandler.post { watermarkManager?.reassert() }
+        }
     }
 
     override fun onDestroy() {
