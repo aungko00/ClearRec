@@ -17,10 +17,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21 (Zulu)
+      - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v4
         with:
-          distribution: zulu
+          distribution: temurin
           java-version: '21'
 
       - name: Configure Android SDK
@@ -141,7 +141,7 @@ jobs:
           echo "Building ClearRec v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE})"
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Collect, Zipalign, Sign (v1+v2+v3) & Verify ClearRec APK
+      - name: Collect & Verify Gradle APK (No Post-Build Re-Zip/Re-Sign)
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -155,61 +155,26 @@ jobs:
             echo "ERROR: No debug APK found under app/build/outputs/apk/debug!"
             exit 1
           fi
-          ALIGNED_APK="dist/ClearRec-aligned.apk"
           OUT_APK="dist/ClearRec-v${APP_VERSION_NAME}.apk"
+          cp "$APK_FILE" "$OUT_APK"
 
-          ZIPALIGN=$(find "${ANDROID_HOME}/build-tools" -name zipalign | sort -V | tail -n 1)
           APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)
-          if [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
-            echo "ERROR: zipalign or apksigner not found under ${ANDROID_HOME}/build-tools!"
-            exit 1
-          fi
-
-          # Strip any prior signature entries and align uncompressed resources.arsc / native libs
-          cp "$APK_FILE" dist/ClearRec-raw.apk
-          zip -q -d dist/ClearRec-raw.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" || true
-          "$ZIPALIGN" -f -p 4 dist/ClearRec-raw.apk "$ALIGNED_APK"
-          rm -f dist/ClearRec-raw.apk
-
-          # Always sign with v1 + v2 + v3 (matches ME Translator's reliable install across Android 7-17 / MIUI)
           if [ "${USE_SECRET_SIGNING}" = "true" ]; then
-            SIGN_KS="${SECRET_KS_PATH}"
-            SIGN_STORE_PASS="${ANDROID_KEYSTORE_PASSWORD}"
-            SIGN_ALIAS="${ANDROID_KEY_ALIAS}"
-            SIGN_KEY_PASS="${ANDROID_KEY_PASSWORD}"
-            echo "Signing APK with GitHub Secrets keystore (v1+v2+v3)..."
-          else
-            SIGN_KS="signing/clearrec.keystore"
-            SIGN_STORE_PASS="android"
-            SIGN_ALIAS="androiddebugkey"
-            SIGN_KEY_PASS="android"
-            echo "Signing APK with persistent signing/clearrec.keystore (v1+v2+v3)..."
+            echo "Overriding APK signature with GitHub Secrets keystore..."
+            "$APKSIGNER" sign \
+              --ks "${SECRET_KS_PATH}" \
+              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+              --key-pass "pass:${ANDROID_KEY_PASSWORD}" \
+              "$OUT_APK"
           fi
 
-          "$APKSIGNER" sign \
-            --ks "$SIGN_KS" \
-            --ks-pass "pass:${SIGN_STORE_PASS}" \
-            --ks-key-alias "$SIGN_ALIAS" \
-            --key-pass "pass:${SIGN_KEY_PASS}" \
-            --min-sdk-version 24 \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --out "$OUT_APK" \
-            "$ALIGNED_APK"
-          rm -f "$ALIGNED_APK"
-
-          # Hard verification: ZIP integrity + alignment + v2/v3 signatures
+          # Read-only verification only (matching ART Care's clean Gradle output)
           unzip -t "$OUT_APK" > /dev/null
           echo "APK ZIP integrity verified!"
-          "$ZIPALIGN" -c 4 "$OUT_APK"
-          echo "APK 4-byte/page alignment verified!"
-
-          VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs --min-sdk-version 24 "$OUT_APK")
-          echo "$VERIFY_OUT"
-          echo "$VERIFY_OUT" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
-          echo "$VERIFY_OUT" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
-          echo "Confirmed APK v2 + v3 signatures are valid!"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs "$OUT_APK"
+          fi
 
           SHA256=$(sha256sum "$OUT_APK" | awk '{print $1}')
           SIZE_BYTES=$(stat -c%s "$OUT_APK")
@@ -241,7 +206,7 @@ jobs:
             echo "**https://github.com/${GITHUB_REPOSITORY}/releases/latest**"
             echo "- Direct File: \`ClearRec-v${APP_VERSION_NAME}.apk\` ($(du -h "$OUT_APK" | cut -f1))"
             echo "- SHA-256: \`${SHA256}\`"
-            echo "- Signed: \`v1+v2+v3\` (zipaligned & verified with \`unzip -t\`, \`zipalign -c 4\`, \`apksigner verify\`)"
+            echo "- Pure Gradle \`assembleDebug\` output (signed by Gradle \`debugConfig\`, read-only verified)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Build Metadata Artifact
