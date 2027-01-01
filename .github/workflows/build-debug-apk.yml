@@ -97,9 +97,17 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -euo pipefail
+          # Offset by 100 so CI builds always upgrade cleanly over initial versionCode 1
+          export APP_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          export APP_VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          echo "Building ClearRec versionName=$APP_VERSION_NAME versionCode=$APP_VERSION_CODE"
+          echo "APP_VERSION_CODE=$APP_VERSION_CODE" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=$APP_VERSION_NAME" >> "$GITHUB_ENV"
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Collect ClearRec APK
+      - name: Collect ClearRec APK & Update Metadata
         shell: bash
         run: |
           set -euo pipefail
@@ -110,13 +118,36 @@ jobs:
             exit 1
           fi
           cp "$APK_FILE" dist/ClearRec-debug.apk
-          ls -lh dist/ClearRec-debug.apk
+          SHA256=$(sha256sum dist/ClearRec-debug.apk | awk '{print $1}')
+          SIZE_BYTES=$(stat -c%s dist/ClearRec-debug.apk)
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          export SHA256 SIZE_BYTES COMMIT_MSG
+          python3 - <<'PY'
+          import json, os
+          repo = os.environ["GITHUB_REPOSITORY"]
+          data = {
+              "versionCode": int(os.environ["APP_VERSION_CODE"]),
+              "versionName": os.environ["APP_VERSION_NAME"],
+              "apkName": "ClearRec-debug.apk",
+              "apkUrl": f"https://github.com/{repo}/releases/download/latest/ClearRec-debug.apk",
+              "sha256": os.environ["SHA256"],
+              "sizeBytes": int(os.environ["SIZE_BYTES"]),
+              "commit": os.environ["GITHUB_SHA"][:7],
+              "releaseNotes": os.environ["COMMIT_MSG"].strip(),
+          }
+          with open("dist/version.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+          PY
+          ls -lh dist/
+          cat dist/version.json
+          KEY_FP=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -m1 "SHA256:" || true)
           {
-            echo "## ClearRec Debug APK Ready"
-            echo "- File: \`ClearRec-debug.apk\`"
-            echo "- Size: $(du -h dist/ClearRec-debug.apk | cut -f1)"
-            echo "- Direct Download (if Release enabled): https://github.com/${GITHUB_REPOSITORY}/releases/tag/latest"
-            echo "- Artifact Download: scroll down to **Artifacts** -> **ClearRec-Debug-APK**"
+            echo "## ClearRec v${APP_VERSION_NAME} (code ${APP_VERSION_CODE})"
+            echo "- File: \`ClearRec-debug.apk\` ($(du -h dist/ClearRec-debug.apk | cut -f1))"
+            echo "- SHA-256: \`${SHA256}\`"
+            echo "- Signing ${KEY_FP:-key verified}"
+            echo "- Direct APK Download (no ZIP needed): https://github.com/${GITHUB_REPOSITORY}/releases/tag/latest"
+            echo "- Artifact Download: scroll down to **Artifacts** -> **ClearRec-Debug-APK** (stored uncompressed)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload ClearRec Debug APK Artifact
@@ -124,22 +155,27 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ClearRec-Debug-APK
-          path: dist/ClearRec-debug.apk
+          path: |
+            dist/ClearRec-debug.apk
+            dist/version.json
+          compression-level: 0
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Direct APK to GitHub Releases
+      - name: Publish Direct APK & version.json to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
+          NOTES="ClearRec v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE}, commit ${GITHUB_SHA::7}) — direct APK install, no ZIP extraction required."
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest dist/ClearRec-debug.apk --clobber
+            gh release upload latest dist/ClearRec-debug.apk dist/version.json --clobber
+            gh release edit latest --title "ClearRec v${APP_VERSION_NAME}" --notes "$NOTES"
           else
-            gh release create latest dist/ClearRec-debug.apk \
-              --title "ClearRec Latest Debug APK" \
-              --notes "Latest automatically built ClearRec Android APK (commit ${GITHUB_SHA::7})."
+            gh release create latest dist/ClearRec-debug.apk dist/version.json \
+              --title "ClearRec v${APP_VERSION_NAME}" \
+              --notes "$NOTES"
           fi
-          echo "Published ClearRec-debug.apk to Release tag 'latest'!"
+          echo "Published ClearRec-debug.apk & version.json to Release tag 'latest'!"

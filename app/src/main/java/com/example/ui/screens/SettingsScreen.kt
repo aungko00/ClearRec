@@ -45,6 +45,7 @@ import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.rounded.Check
@@ -85,6 +86,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.AudioSourceMode
 import com.example.data.FacecamShape
@@ -92,9 +94,13 @@ import com.example.data.OrientationMode
 import com.example.data.RecordingConfig
 import com.example.data.ResolutionOption
 import com.example.data.SupportedLanguages
+import com.example.ui.components.AppUpdateDialog
 import com.example.ui.theme.LocalClearRecColors
 import com.example.ui.theme.ThemeMode
+import com.example.util.UpdateInfo
+import com.example.util.UpdateState
 import com.example.util.safeStartActivity
+import java.io.File
 
 private enum class BadgeTone {
     RECOMMENDED,
@@ -135,6 +141,13 @@ fun SettingsScreen(
     onRequestMicPermission: () -> Unit,
     onRequestCamPermission: () -> Unit,
     onRequestNotifPermission: () -> Unit,
+    updateState: UpdateState = UpdateState.Idle,
+    onCheckUpdates: () -> Unit = {},
+    onDownloadInstallUpdate: (UpdateInfo) -> Unit = {},
+    onInstallDownloadedApk: (File) -> Unit = {},
+    onSaveGithubToken: (String) -> Unit = {},
+    onClearGithubToken: () -> Unit = {},
+    onResetUpdateState: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -144,6 +157,7 @@ fun SettingsScreen(
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showPrefixDialog by remember { mutableStateOf(false) }
     var showWatermarkDialog by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
 
     val currentLang = remember(config.languageTag) {
         SupportedLanguages.firstOrNull { it.tag == config.languageTag } ?: SupportedLanguages.first()
@@ -428,10 +442,33 @@ fun SettingsScreen(
                     onClick = { showPrefixDialog = true }
                 )
                 SettingsDivider()
+                val updateSummary = when (updateState) {
+                    is UpdateState.UpdateAvailable -> "${stringResource(R.string.update_badge_new)} · v${updateState.info.versionName}"
+                    is UpdateState.Checking -> stringResource(R.string.update_checking)
+                    is UpdateState.Downloading -> "${(updateState.progress * 100f).toInt()}%"
+                    else -> "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+                }
+                NavRow(
+                    icon = Icons.Outlined.SystemUpdate,
+                    title = stringResource(R.string.update_title),
+                    value = updateSummary,
+                    onClick = {
+                        showUpdateDialog = true
+                        if (updateState is UpdateState.Idle) {
+                            onCheckUpdates()
+                        }
+                    },
+                    testTag = "open_app_update_dialog"
+                )
+                SettingsDivider()
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(stringResource(R.string.settings_save_folder), style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
                     Spacer(Modifier.height(2.dp))
-                    Text(stringResource(R.string.settings_version), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                    Text(
+                        "ClearRec v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · MediaStore",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant
+                    )
                 }
             }
 
@@ -488,6 +525,26 @@ fun SettingsScreen(
                 showWatermarkDialog = false
             },
             onDismiss = { showWatermarkDialog = false }
+        )
+    }
+
+    if (showUpdateDialog) {
+        AppUpdateDialog(
+            state = updateState,
+            savedToken = config.githubUpdateToken,
+            onCheck = onCheckUpdates,
+            onDownloadInstall = onDownloadInstallUpdate,
+            onInstallNow = onInstallDownloadedApk,
+            onSaveTokenAndCheck = { token ->
+                onSaveGithubToken(token)
+            },
+            onClearToken = onClearGithubToken,
+            onDismiss = {
+                showUpdateDialog = false
+                if (updateState !is UpdateState.UpdateAvailable) {
+                    onResetUpdateState()
+                }
+            }
         )
     }
 }

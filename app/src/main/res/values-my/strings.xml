@@ -241,4 +241,28 @@
     <string name="desc_theme_dark">မျက်စိအေးပြီး AMOLED ဖုန်းဘက်ထရီချွေတာသည့် အနက်ရောင်။</string>
     <string name="desc_theme_light">နေ့အလင်းတွင် စာသားပြတ်သားထင်ရှားသည့် အဖြူရောင်။</string>
     <string name="desc_theme_system">ဖုန်းစနစ်၏ Dark/Light အချိန်အတိုင်း အလိုအလျောက်ပြောင်းမည်။</string>
+
+    <!-- GitHub In-App Updater -->
+    <string name="update_title">App Update စစ်ဆေးရန်</string>
+    <string name="update_check">Update အသစ် စစ်ဆေးမည်</string>
+    <string name="update_checking">GitHub Releases တွင် စစ်ဆေးနေသည်…</string>
+    <string name="update_current_version">လက်ရှိဗားရှင်း: v%1$s (%2$d)</string>
+    <string name="update_available">ဗားရှင်းအသစ် ရရှိနိုင်ပါသည်: v%1$s (%2$d)</string>
+    <string name="update_up_to_date">နောက်ဆုံးဗားရှင်းကို သုံးနေပါသည် (v%1$s)</string>
+    <string name="update_download_install">ဒေါင်းလုဒ်ဆွဲပြီး Update တင်မည်</string>
+    <string name="update_downloading">Update ဒေါင်းလုဒ်ဆွဲနေသည်… %1$d%%</string>
+    <string name="update_install_now">ယခု Install တင်မည်</string>
+    <string name="update_install_hint">ဗီဒီယိုနှင့် Setting များ မပျက်ဘဲ တိုက်ရိုက် Update တင်နိုင်ပါသည်။</string>
+    <string name="update_open_releases">GitHub Releases ဖွင့်မည်</string>
+    <string name="update_private_title">Private Repo ဖြစ်နေပါသည်</string>
+    <string name="update_private_hint">ClearRec repo သည် Private ဖြစ်သောကြောင့် App အတွင်းမှ တိုက်ရိုက် Update ဆွဲရန် GitHub Token ထည့်သွင်းနိုင်ပါသည်။ သို့မဟုတ် GitHub Releases ကိုဖွင့်၍ APK ကို တိုက်ရိုက်ဒေါင်းနိုင်ပါသည် (ZIP ဖြည်စရာမလိုပါ)။</string>
+    <string name="update_token_label">GitHub Token (ဖုန်းထဲတွင်သာ သိမ်းမည်)</string>
+    <string name="update_token_save">သိမ်းပြီး စစ်ဆေးမည်</string>
+    <string name="update_token_clear">Token ဖျက်မည်</string>
+    <string name="update_token_toggle">Private Repo Token ထည့်ရန်</string>
+    <string name="update_install_perm_needed">တိုက်ရိုက် Update တင်နိုင်ရန် “Install unknown apps” ခွင့်ပြုချက် ဖွင့်ပေးပါ။</string>
+    <string name="update_badge_new">အသစ်</string>
+    <string name="update_release_notes">ပြောင်းလဲမှုမှတ်တမ်း</string>
+    <string name="update_retry">ပြန်ကြိုးစားမည်</string>
+    <string name="update_error_prefix">Update အမှား: %1$s</string>
 </resources>

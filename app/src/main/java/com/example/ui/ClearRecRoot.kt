@@ -18,6 +18,8 @@ import androidx.compose.material.icons.rounded.Handyman
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -60,6 +62,7 @@ import com.example.ui.screens.readPermissionSnapshot
 import com.example.ui.theme.ClearRecTheme
 import com.example.ui.theme.ThemeMode
 import com.example.util.LocaleHelper
+import com.example.util.UpdateState
 import com.example.util.safeStartActivity
 import com.example.viewmodel.ClearRecViewModel
 
@@ -88,6 +91,8 @@ fun ClearRecRoot(
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val isGridView by viewModel.isGridView.collectAsStateWithLifecycle()
     val toolJob by viewModel.toolJob.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val hasUpdateBadge = updateState is UpdateState.UpdateAvailable
 
     val baseContext = LocalContext.current
     val localizedContext = remember(baseContext, config.languageTag) {
@@ -264,6 +269,16 @@ fun ClearRecRoot(
                             onRequestMicPermission = onRequestMicPermission,
                             onRequestCamPermission = onRequestCamPermission,
                             onRequestNotifPermission = onRequestNotifPermission,
+                            updateState = updateState,
+                            onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
+                            onDownloadInstallUpdate = viewModel::downloadAndInstallUpdate,
+                            onInstallDownloadedApk = viewModel::installDownloadedApk,
+                            onSaveGithubToken = { token ->
+                                viewModel.setGithubUpdateToken(token)
+                                viewModel.checkForUpdates(silent = false, tokenOverride = token)
+                            },
+                            onClearGithubToken = { viewModel.setGithubUpdateToken("") },
+                            onResetUpdateState = viewModel::resetUpdateState,
                             modifier = mod
                         )
                     }
@@ -286,10 +301,18 @@ fun ClearRecRoot(
                                         selected = selected,
                                         onClick = { currentTab = tab.index },
                                         icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.labelRes)
-                                            )
+                                            BadgedBox(
+                                                badge = {
+                                                    if (tab.index == 3 && hasUpdateBadge) {
+                                                        Badge(containerColor = cs.primary)
+                                                    }
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                    contentDescription = stringResource(tab.labelRes)
+                                                )
+                                            }
                                         },
                                         label = { Text(stringResource(tab.labelRes)) }
                                     )
@@ -315,10 +338,18 @@ fun ClearRecRoot(
                                         selected = selected,
                                         onClick = { currentTab = tab.index },
                                         icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.labelRes)
-                                            )
+                                            BadgedBox(
+                                                badge = {
+                                                    if (tab.index == 3 && hasUpdateBadge) {
+                                                        Badge(containerColor = cs.primary)
+                                                    }
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                    contentDescription = stringResource(tab.labelRes)
+                                                )
+                                            }
                                         },
                                         label = { Text(stringResource(tab.labelRes), maxLines = 1) },
                                         colors = NavigationBarItemDefaults.colors(

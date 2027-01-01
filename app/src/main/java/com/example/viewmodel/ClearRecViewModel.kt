@@ -23,7 +23,10 @@ import com.example.data.ToolType
 import com.example.service.RecordingService
 import com.example.service.RecordingStateHolder
 import com.example.ui.theme.ThemeMode
+import com.example.util.AppUpdateManager
 import com.example.util.LocaleHelper
+import com.example.util.UpdateInfo
+import com.example.util.UpdateState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,8 +34,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 
 class ClearRecViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ClearRecApp
@@ -84,12 +89,20 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     private var activeToolCoroutine: Job? = null
     private var countdownJob: Job? = null
 
+    private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+    private var updateJob: Job? = null
+
     init {
         refreshMedia()
         viewModelScope.launch {
             RecordingStateHolder.mediaRefreshSignal.collect {
                 if (it > 0L) refreshMedia()
             }
+        }
+        viewModelScope.launch {
+            val savedToken = settingsStore.configFlow.first().githubUpdateToken
+            checkForUpdates(silent = true, tokenOverride = savedToken)
         }
     }
 
@@ -150,6 +163,60 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     fun setLanguageTag(tag: String) {
         updateConfig { it.copy(languageTag = tag) }
         LocaleHelper.applySystemLocaleIfSupported(app, tag)
+    }
+
+    fun setGithubUpdateToken(token: String) {
+        updateConfig { it.copy(githubUpdateToken = token.trim()) }
+    }
+
+    // GitHub Releases In-App Updater
+    fun checkForUpdates(silent: Boolean = false, tokenOverride: String? = null) {
+        if (_updateState.value is UpdateState.Checking || _updateState.value is UpdateState.Downloading) return
+        if (!silent) {
+            _updateState.value = UpdateState.Checking
+        }
+        updateJob?.cancel()
+        updateJob = viewModelScope.launch {
+            val token = tokenOverride ?: config.value.githubUpdateToken
+            val result = AppUpdateManager.checkForUpdate(token)
+            if (silent && result !is UpdateState.UpdateAvailable) {
+                // Keep UI quiet on background launch check when up-to-date, offline, or private repo
+                _updateState.value = UpdateState.Idle
+            } else {
+                _updateState.value = result
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate(info: UpdateInfo) {
+        if (_updateState.value is UpdateState.Downloading) return
+        updateJob?.cancel()
+        _updateState.value = UpdateState.Downloading(info, progress = 0f, downloadedBytes = 0L, totalBytes = info.sizeBytes)
+        updateJob = viewModelScope.launch {
+            val result = AppUpdateManager.downloadApk(
+                context = app,
+                info = info,
+                token = config.value.githubUpdateToken
+            ) { progress, downloaded, total ->
+                _updateState.value = UpdateState.Downloading(info, progress, downloaded, total)
+            }
+            result.onSuccess { file ->
+                _updateState.value = UpdateState.ReadyToInstall(info, file)
+                AppUpdateManager.installApk(app, file)
+            }.onFailure { err ->
+                _updateState.value = UpdateState.Error(err.localizedMessage ?: "Download failed")
+            }
+        }
+    }
+
+    fun installDownloadedApk(file: File) {
+        AppUpdateManager.installApk(app, file)
+    }
+
+    fun resetUpdateState() {
+        if (_updateState.value !is UpdateState.Downloading) {
+            _updateState.value = UpdateState.Idle
+        }
     }
 
     private fun updateConfig(transform: (RecordingConfig) -> RecordingConfig) {

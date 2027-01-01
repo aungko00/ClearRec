@@ -249,4 +249,28 @@
     <string name="desc_theme_dark">High-contrast obsidian studio that saves AMOLED battery.</string>
     <string name="desc_theme_light">Crisp porcelain light theme for bright outdoors.</string>
     <string name="desc_theme_system">Follows your phone dark/light schedule automatically.</string>
+
+    <!-- GitHub In-App Updater -->
+    <string name="update_title">App Update</string>
+    <string name="update_check">Check for Updates</string>
+    <string name="update_checking">Checking GitHub Releases…</string>
+    <string name="update_current_version">Current: v%1$s (%2$d)</string>
+    <string name="update_available">Update available: v%1$s (%2$d)</string>
+    <string name="update_up_to_date">You are on the latest version (v%1$s)</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="update_install_now">Install Update</string>
+    <string name="update_install_hint">Tap Install to update in-place without losing recordings or settings.</string>
+    <string name="update_open_releases">Open GitHub Releases</string>
+    <string name="update_private_title">Private Repository</string>
+    <string name="update_private_hint">ClearRec repo is private. Add a GitHub Token (read-only Contents) to enable 1-tap in-app updates, or tap Open GitHub Releases to download the APK directly (no ZIP).</string>
+    <string name="update_token_label">GitHub Token (stored on device only)</string>
+    <string name="update_token_save">Save &amp; Check</string>
+    <string name="update_token_clear">Clear Token</string>
+    <string name="update_token_toggle">Private repo token settings</string>
+    <string name="update_install_perm_needed">Allow “Install unknown apps” for ClearRec to install updates directly.</string>
+    <string name="update_badge_new">NEW</string>
+    <string name="update_release_notes">Release Notes</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_error_prefix">Update error: %1$s</string>
 </resources>
