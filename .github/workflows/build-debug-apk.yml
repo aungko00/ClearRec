@@ -63,7 +63,7 @@ jobs:
           mkdir -p "$SDK_DIR/licenses"
           yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
 
-          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "build-tools;36.0.0" "platforms;android-36" || true
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" || true
           "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-37.0" || "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-37" || true
 
       - name: Set up Gradle
@@ -91,7 +91,7 @@ jobs:
             cp signing/clearrec.keystore debug.keystore
             echo "USE_SECRET_SIGNING=false" >> "$GITHUB_ENV"
             echo "Using persistent binary PKCS12 signing/clearrec.keystore from repository"
-            keytool -list -v -keystore signing/clearrec.keystore -storepass android -alias androiddebugkey | grep -m1 "SHA256:"
+            keytool -list -v -keystore signing/clearrec.keystore -storepass android -alias androiddebugkey | grep -E "Owner:|Valid from:|SHA256:|Signature algorithm name:"
           else
             echo "ERROR: Neither GitHub Secrets nor signing/clearrec.keystore found!"
             exit 1
@@ -139,7 +139,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "Building ClearRec v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE})"
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug --init-script gradle/ci-signing.init.gradle --no-daemon --stacktrace
 
       - name: Collect & Verify Gradle APK (No Post-Build Re-Zip/Re-Sign)
         env:
@@ -173,7 +173,12 @@ jobs:
           unzip -t "$OUT_APK" > /dev/null
           echo "APK ZIP integrity verified!"
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose --print-certs "$OUT_APK"
+            VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs "$OUT_APK")
+            echo "$VERIFY_OUT"
+            echo "$VERIFY_OUT" | grep -E "Verified using v1|Verified using v2|Verified using v3|Signer #1 certificate DN:|Signer #1 certificate SHA-256 digest:|Signer #1 key algorithm:" >> /tmp/verify_summary.txt || true
+          else
+            echo "ERROR: apksigner not found under ${ANDROID_HOME}/build-tools"
+            exit 1
           fi
 
           SHA256=$(sha256sum "$OUT_APK" | awk '{print $1}')
@@ -206,14 +211,20 @@ jobs:
             echo "**https://github.com/${GITHUB_REPOSITORY}/releases/latest**"
             echo "- Direct File: \`ClearRec-v${APP_VERSION_NAME}.apk\` ($(du -h "$OUT_APK" | cut -f1))"
             echo "- SHA-256: \`${SHA256}\`"
-            echo "- Pure Gradle \`assembleDebug\` output (signed by Gradle \`debugConfig\`, read-only verified)"
+            echo "- Pure Gradle \`assembleDebug\` output (signed by Gradle \`debugConfig\` with V1/V2/V3 enabled)"
+            if [ -f /tmp/verify_summary.txt ]; then
+              echo "### Signing Verification"
+              cat /tmp/verify_summary.txt | sed 's/^/- /'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload Build Metadata Artifact
+      - name: Upload Verified APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClearRec-v${{ env.APP_VERSION_NAME }}-metadata
-          path: dist/version.json
+          name: ClearRec-v${{ env.APP_VERSION_NAME }}-APK
+          path: |
+            dist/ClearRec-v${{ env.APP_VERSION_NAME }}.apk
+            dist/version.json
           compression-level: 0
           if-no-files-found: error
           retention-days: 30

@@ -1,0 +1,18 @@
+// CI-only Gradle init script enabling APK Signature Schemes V1, V2, and V3
+// on debugConfig without altering AI Studio's signingConfigs block in app/build.gradle.kts.
+allprojects { proj ->
+    proj.pluginManager.withPlugin("com.android.application") {
+        def androidComponents = proj.extensions.findByName("androidComponents")
+        if (androidComponents != null) {
+            androidComponents.finalizeDsl { dsl ->
+                def debugCfg = dsl.signingConfigs.findByName("debugConfig")
+                if (debugCfg != null) {
+                    debugCfg.enableV1Signing = true
+                    debugCfg.enableV2Signing = true
+                    debugCfg.enableV3Signing = true
+                    proj.logger.lifecycle("Enabled V1/V2/V3 signing on ${proj.path}:debugConfig (finalizeDsl)")
+                }
+            }
+        }
+    }
+}
