@@ -132,6 +132,24 @@ fun RecordScreen(
         ),
         label = "haloAlpha"
     )
+    val dotScale by pulseTransition.animateFloat(
+        initialValue = 0.86f,
+        targetValue = 1.24f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dotScale"
+    )
+    val dotAlpha by pulseTransition.animateFloat(
+        initialValue = 0.38f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dotAlpha"
+    )
 
     Column(
         modifier = modifier
@@ -570,6 +588,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_audio),
                         subtitle = audioLabel,
                         active = config.audioSource != AudioSourceMode.MUTE,
+                        dotScale = dotScale,
+                        dotAlpha = dotAlpha,
                         onClick = onCycleAudio,
                         modifier = Modifier
                             .weight(1f)
@@ -580,6 +600,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_floating),
                         subtitle = if (config.floatingEnabled) stateOn else stateOff,
                         active = config.floatingEnabled,
+                        dotScale = dotScale,
+                        dotAlpha = dotAlpha,
                         onClick = onToggleFloating,
                         modifier = Modifier
                             .weight(1f)
@@ -590,6 +612,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_facecam),
                         subtitle = if (config.facecamEnabled) stateOn else stateOff,
                         active = config.facecamEnabled,
+                        dotScale = dotScale,
+                        dotAlpha = dotAlpha,
                         onClick = onToggleFacecam,
                         modifier = Modifier
                             .weight(1f)
@@ -605,6 +629,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_brush),
                         subtitle = if (config.brushEnabled) stateOn else stateOff,
                         active = config.brushEnabled,
+                        dotScale = dotScale,
+                        dotAlpha = dotAlpha,
                         onClick = onToggleBrush,
                         modifier = Modifier
                             .weight(1f)
@@ -615,6 +641,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_countdown),
                         subtitle = if (config.countdownSec == 0) stateOff else "${config.countdownSec}s",
                         active = config.countdownSec > 0,
+                        dotScale = dotScale,
+                        dotAlpha = dotAlpha,
                         onClick = onCycleCountdown,
                         modifier = Modifier
                             .weight(1f)
@@ -626,6 +654,8 @@ fun RecordScreen(
                         subtitle = stringResource(R.string.state_on_locked),
                         active = true,
                         locked = true,
+                        dotScale = dotScale,
+                        dotAlpha = dotAlpha,
                         onClick = onToggleWatermark,
                         modifier = Modifier
                             .weight(1f)
@@ -676,6 +706,8 @@ private fun QuickControlTile(
     subtitle: String,
     active: Boolean,
     locked: Boolean = false,
+    dotScale: Float = 1f,
+    dotAlpha: Float = 1f,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -719,9 +751,13 @@ private fun QuickControlTile(
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
+                            .size(9.dp)
+                            .scale(if (active) dotScale else 1f)
                             .clip(CircleShape)
-                            .background(if (active) cs.primary else cs.outline)
+                            .background(
+                                if (active) cs.primary.copy(alpha = dotAlpha)
+                                else cs.outline
+                            )
                     )
                 }
             }

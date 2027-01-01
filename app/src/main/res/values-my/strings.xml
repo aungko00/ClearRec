@@ -65,6 +65,8 @@
     <string name="library_moved_trash">အမှိုက်ပုံးသို့ ရွှေ့ပြီး</string>
     <string name="library_undo">ပြန်လည်</string>
     <string name="library_selected_count">%1$d ခု ရွေးထားသည်</string>
+    <string name="library_select_all">အားလုံးရွေး</string>
+    <string name="library_deselect_all">ပယ်ဖျက်</string>
     <string name="library_save_changes">သိမ်းရန်</string>
     <string name="library_clear_trash">အမှိုက်ပုံးရှင်း</string>
     <string name="library_details">အသေးစိတ်</string>
@@ -128,6 +130,7 @@
     <string name="settings_theme_ocean">Ocean Blue</string>
     <string name="settings_theme_sage">Soft Sage</string>
     <string name="settings_theme_mint">Light Mint</string>
+    <string name="settings_theme_dark_mint">Dark Mint</string>
     <string name="settings_language">ဘာသာစကား</string>
     <string name="settings_language_system">စက်အတိုင်း</string>
     <string name="settings_file_prefix">ဖိုင်အမည်ရှေ့ဆက်</string>
@@ -209,6 +212,7 @@
     <string name="badge_ocean">အပြာနု</string>
     <string name="badge_sage">စိမ်းနုအေး</string>
     <string name="badge_mint">READY · အစိမ်းလင်း</string>
+    <string name="badge_dark_mint">အမည်း · အစိမ်းလင်း</string>
     <string name="badge_auto">အလိုအလျောက်</string>
 
     <!-- Option Descriptions -->
@@ -251,6 +255,7 @@
     <string name="desc_theme_ocean">အေးမြသန့်ရှင်းသော ပင်လယ်ပြာရောင် Theme။</string>
     <string name="desc_theme_sage">မျက်စိအေးသည့် အစိမ်းနုရောင် Theme။</string>
     <string name="desc_theme_mint">အဖြူရောင်နောက်ခံပေါ်တွင် အစိမ်းလင်းတောက်ပသော Theme။</string>
+    <string name="desc_theme_dark_mint">အမည်းရောင်နောက်ခံပေါ်တွင် အစိမ်းလင်းတောက်ပသော Theme။</string>
     <string name="desc_theme_system">ဖုန်းစနစ်၏ Dark/Light အချိန်အတိုင်း အလိုအလျောက်ပြောင်းမည်။</string>
 
     <!-- GitHub In-App Updater -->

@@ -32,14 +32,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.BurstMode
+import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.GifBox
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PhotoFilter
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
@@ -137,6 +141,12 @@ fun LibraryScreen(
         }
     }
 
+    val allSelected = filtered.isNotEmpty() && filtered.all { it.id in selectedIds }
+
+    BackHandler(enabled = selectedIds.isNotEmpty() && previewItem == null) {
+        selectedIds.clear()
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
@@ -194,52 +204,135 @@ fun LibraryScreen(
                 }
             }
 
-            // Contextual Multi-select Bar
+            // Contextual Multi-select Bar (with Select All + direct Tools actions)
             if (selectedIds.isNotEmpty()) {
                 val chosen = filtered.filter { it.id in selectedIds }
+                val firstVideo = chosen.firstOrNull { it.kind == MediaKind.VIDEO }
                 Spacer(Modifier.height(6.dp))
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = cs.secondaryContainer,
+                    border = BorderStroke(1.dp, cs.secondary.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { selectedIds.clear() }) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = { selectedIds.clear() }) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
+                            }
+                            Text(
+                                stringResource(R.string.library_selected_count, chosen.size),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            TextButton(
+                                onClick = {
+                                    if (allSelected) {
+                                        selectedIds.clear()
+                                    } else {
+                                        selectedIds.clear()
+                                        selectedIds.addAll(filtered.map { it.id })
+                                    }
+                                },
+                                modifier = Modifier.testTag("library_selection_select_all_button")
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (allSelected) R.string.library_deselect_all else R.string.library_select_all
+                                    ),
+                                    color = cs.onSecondaryContainer,
+                                    maxLines = 1
+                                )
+                            }
+                            if (showTrash) {
+                                IconButton(onClick = {
+                                    onRestore(chosen)
+                                    selectedIds.clear()
+                                }) {
+                                    Icon(Icons.Outlined.RestoreFromTrash, contentDescription = stringResource(R.string.library_restore))
+                                }
+                                IconButton(onClick = {
+                                    onDeleteForever(chosen)
+                                    selectedIds.clear()
+                                }) {
+                                    Icon(Icons.Outlined.DeleteForever, contentDescription = stringResource(R.string.library_delete_forever), tint = cs.error)
+                                }
+                            } else {
+                                IconButton(onClick = {
+                                    onShareMultiple(chosen)
+                                    selectedIds.clear()
+                                }) {
+                                    Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.library_share))
+                                }
+                                IconButton(onClick = {
+                                    onMoveToTrash(chosen)
+                                    selectedIds.clear()
+                                }) {
+                                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.library_delete), tint = cs.error)
+                                }
+                            }
                         }
-                        Text(
-                            stringResource(R.string.library_selected_count, chosen.size),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (showTrash) {
-                            IconButton(onClick = {
-                                onRestore(chosen)
-                                selectedIds.clear()
-                            }) {
-                                Icon(Icons.Outlined.RestoreFromTrash, contentDescription = stringResource(R.string.library_restore))
-                            }
-                            IconButton(onClick = {
-                                onDeleteForever(chosen)
-                                selectedIds.clear()
-                            }) {
-                                Icon(Icons.Outlined.DeleteForever, contentDescription = stringResource(R.string.library_delete_forever), tint = cs.error)
-                            }
-                        } else {
-                            IconButton(onClick = {
-                                onShareMultiple(chosen)
-                                selectedIds.clear()
-                            }) {
-                                Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.library_share))
-                            }
-                            IconButton(onClick = {
-                                onMoveToTrash(chosen)
-                                selectedIds.clear()
-                            }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.library_delete), tint = cs.error)
+
+                        if (!showTrash && firstVideo != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SelectionToolChip(
+                                    icon = Icons.Outlined.ContentCut,
+                                    label = stringResource(R.string.tool_trim_title),
+                                    onClick = {
+                                        selectedIds.clear()
+                                        onOpenInTool(firstVideo, ToolType.TRIM)
+                                    },
+                                    testTag = "selection_tool_trim"
+                                )
+                                SelectionToolChip(
+                                    icon = Icons.Outlined.BurstMode,
+                                    label = stringResource(R.string.tool_gif_title),
+                                    onClick = {
+                                        selectedIds.clear()
+                                        onOpenInTool(firstVideo, ToolType.GIF)
+                                    },
+                                    testTag = "selection_tool_gif"
+                                )
+                                SelectionToolChip(
+                                    icon = Icons.Outlined.Compress,
+                                    label = stringResource(R.string.tool_compress_title),
+                                    onClick = {
+                                        selectedIds.clear()
+                                        onOpenInTool(firstVideo, ToolType.COMPRESS)
+                                    },
+                                    testTag = "selection_tool_compress"
+                                )
+                                SelectionToolChip(
+                                    icon = Icons.Outlined.GraphicEq,
+                                    label = stringResource(R.string.tool_audio_title),
+                                    onClick = {
+                                        selectedIds.clear()
+                                        onOpenInTool(firstVideo, ToolType.EXTRACT_AUDIO)
+                                    },
+                                    testTag = "selection_tool_audio"
+                                )
+                                SelectionToolChip(
+                                    icon = Icons.Outlined.PhotoFilter,
+                                    label = stringResource(R.string.tool_frame_title),
+                                    onClick = {
+                                        selectedIds.clear()
+                                        onOpenInTool(firstVideo, ToolType.EXTRACT_FRAME)
+                                    },
+                                    testTag = "selection_tool_frame"
+                                )
                             }
                         }
                     }
@@ -294,7 +387,45 @@ fun LibraryScreen(
                     .testTag("library_search_input")
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(6.dp))
+
+            if (filtered.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (selectedIds.isNotEmpty()) {
+                            stringResource(R.string.library_selected_count, filtered.count { it.id in selectedIds })
+                        } else {
+                            "${filtered.size}"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                    TextButton(
+                        onClick = {
+                            if (allSelected) {
+                                selectedIds.clear()
+                            } else {
+                                selectedIds.clear()
+                                selectedIds.addAll(filtered.map { it.id })
+                            }
+                        },
+                        modifier = Modifier.testTag("library_select_all_button")
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (allSelected) R.string.library_deselect_all else R.string.library_select_all
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = cs.primary
+                        )
+                    }
+                }
+            }
 
             if (filtered.isEmpty()) {
                 LibraryEmptyState(isTrash = showTrash)
@@ -309,6 +440,7 @@ fun LibraryScreen(
                     items(filtered, key = { it.id }) { item ->
                         MediaGridCard(
                             item = item,
+                            showTrash = showTrash,
                             selected = item.id in selectedIds,
                             onClick = {
                                 if (selectedIds.isNotEmpty()) {
@@ -317,7 +449,8 @@ fun LibraryScreen(
                             },
                             onLongClick = {
                                 if (item.id in selectedIds) selectedIds.remove(item.id) else selectedIds.add(item.id)
-                            }
+                            },
+                            onDelete = { if (showTrash) onDeleteForever(listOf(item)) else onMoveToTrash(listOf(item)) }
                         )
                     }
                 }
@@ -665,6 +798,17 @@ private fun MediaListRow(
                 IconButton(onClick = onShare) {
                     Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.library_share), tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.testTag("library_item_delete_button")
+                ) {
+                    Icon(
+                        Icons.Outlined.Delete,
+                        contentDescription = stringResource(R.string.library_delete),
+                        tint = cs.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
@@ -673,9 +817,11 @@ private fun MediaListRow(
 @Composable
 private fun MediaGridCard(
     item: MediaItem,
+    showTrash: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
@@ -721,6 +867,21 @@ private fun MediaGridCard(
                         modifier = Modifier.size(34.dp)
                     )
                 }
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.42f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = cs.secondary,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
                 if (item.durationMs > 0) {
                     Surface(
                         color = Color.Black.copy(alpha = 0.72f),
@@ -738,19 +899,73 @@ private fun MediaGridCard(
                     }
                 }
             }
-            Column(modifier = Modifier.padding(10.dp)) {
-                Text(
-                    item.displayName,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    FormatUtils.formatBytes(item.sizeBytes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cs.onSurfaceVariant
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        item.displayName,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        FormatUtils.formatBytes(item.sizeBytes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant
+                    )
+                }
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.testTag("library_grid_delete_button")
+                ) {
+                    Icon(
+                        imageVector = if (showTrash) Icons.Outlined.DeleteForever else Icons.Outlined.Delete,
+                        contentDescription = stringResource(
+                            if (showTrash) R.string.library_delete_forever else R.string.library_delete
+                        ),
+                        tint = cs.error,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SelectionToolChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    val cs = MaterialTheme.colorScheme
+    val extra = LocalClearRecColors.current
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = cs.surface,
+        border = BorderStroke(1.dp, extra.borderSubtle),
+        modifier = Modifier
+            .height(48.dp)
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(icon, contentDescription = label, tint = cs.primary, modifier = Modifier.size(18.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = cs.onSurface,
+                maxLines = 1
+            )
         }
     }
 }

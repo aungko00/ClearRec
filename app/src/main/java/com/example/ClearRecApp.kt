@@ -26,5 +26,6 @@ class ClearRecApp : Application() {
         metadataRepository = MediaMetadataRepository(db.mediaMetadataDao())
         mediaProcessor = NativeMediaProcessor(this, mediaStoreRepository)
         UpdateCheckJobService.schedule(this)
+        UpdateCheckJobService.triggerImmediateCheck(this)
     }
 }

@@ -188,18 +188,38 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
             val result = AppUpdateManager.checkForUpdate()
             if (silent) {
                 if (result is UpdateState.UpdateAvailable) {
-                    val skippedCode = settingsStore.configFlow.first().skippedUpdateVersionCode
-                    if (result.info.versionCode != skippedCode) {
+                    val cfg = settingsStore.configFlow.first()
+                    val remoteCode = result.info.versionCode
+                    if (remoteCode != cfg.skippedUpdateVersionCode) {
                         _updateState.value = result
                         _autoPromptUpdate.value = true
-                        updateConfig { it.copy(lastNotifiedUpdateCode = result.info.versionCode) }
-                        UpdateNotificationHelper.cancel(app)
+                        if (remoteCode != cfg.lastNotifiedUpdateCode) {
+                            val posted = UpdateNotificationHelper.showUpdateAvailable(
+                                context = app,
+                                info = result.info,
+                                languageTag = cfg.languageTag
+                            )
+                            if (posted) {
+                                updateConfig { it.copy(lastNotifiedUpdateCode = remoteCode) }
+                            }
+                        }
                     }
                 }
             } else {
                 _updateState.value = result
                 if (result is UpdateState.UpdateAvailable) {
-                    updateConfig { it.copy(lastNotifiedUpdateCode = result.info.versionCode) }
+                    val cfg = settingsStore.configFlow.first()
+                    val remoteCode = result.info.versionCode
+                    if (remoteCode != cfg.lastNotifiedUpdateCode) {
+                        val posted = UpdateNotificationHelper.showUpdateAvailable(
+                            context = app,
+                            info = result.info,
+                            languageTag = cfg.languageTag
+                        )
+                        if (posted) {
+                            updateConfig { it.copy(lastNotifiedUpdateCode = remoteCode) }
+                        }
+                    }
                 }
             }
         }

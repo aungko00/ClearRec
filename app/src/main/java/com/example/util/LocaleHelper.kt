@@ -9,17 +9,14 @@ import java.util.Locale
 
 object LocaleHelper {
     fun resolveLocale(tag: String): Locale {
-        return if (tag.isBlank() || tag == "system") {
-            LocaleList.getDefault().get(0) ?: Locale.getDefault()
-        } else {
-            val parts = tag.split("-", "_")
-            if (parts.size >= 2) Locale(parts[0], parts[1]) else Locale(parts[0])
-        }
+        val normalized = if (tag.isBlank() || tag == "system") "en" else tag
+        val parts = normalized.split("-", "_")
+        return if (parts.size >= 2) Locale(parts[0], parts[1]) else Locale(parts[0])
     }
 
     fun wrapContext(base: Context, languageTag: String): Context {
-        if (languageTag.isBlank() || languageTag == "system") return base
-        val locale = resolveLocale(languageTag)
+        val normalized = if (languageTag.isBlank() || languageTag == "system") "en" else languageTag
+        val locale = resolveLocale(normalized)
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)
         config.setLayoutDirection(locale)
@@ -28,13 +25,10 @@ object LocaleHelper {
 
     fun applySystemLocaleIfSupported(context: Context, languageTag: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val normalized = if (languageTag.isBlank() || languageTag == "system") "en" else languageTag
             runCatching {
                 val lm = context.getSystemService(LocaleManager::class.java)
-                lm.applicationLocales = if (languageTag == "system" || languageTag.isBlank()) {
-                    LocaleList.getEmptyLocaleList()
-                } else {
-                    LocaleList.forLanguageTags(languageTag)
-                }
+                lm.applicationLocales = LocaleList.forLanguageTags(normalized)
             }
         }
     }

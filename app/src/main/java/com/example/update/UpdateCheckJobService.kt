@@ -39,13 +39,15 @@ class UpdateCheckJobService : JobService() {
                             remoteCode == cfg.lastNotifiedUpdateCode
                         )
                     if (!shouldSkip) {
-                        UpdateNotificationHelper.showUpdateAvailable(
+                        val posted = UpdateNotificationHelper.showUpdateAvailable(
                             context = applicationContext,
                             info = state.info,
                             languageTag = cfg.languageTag
                         )
-                        app.settingsDataStore.update {
-                            it.copy(lastNotifiedUpdateCode = remoteCode)
+                        if (posted) {
+                            app.settingsDataStore.update {
+                                it.copy(lastNotifiedUpdateCode = remoteCode)
+                            }
                         }
                     }
                 }

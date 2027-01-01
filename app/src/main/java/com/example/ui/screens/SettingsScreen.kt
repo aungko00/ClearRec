@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -81,8 +79,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -157,10 +153,6 @@ fun SettingsScreen(
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showPrefixDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
-
-    val currentLang = remember(config.languageTag) {
-        SupportedLanguages.firstOrNull { it.tag == config.languageTag } ?: SupportedLanguages.first()
-    }
 
     // Fully localized Low / Mid / High phone recommendation options
     val resolutionOptions = listOf(
@@ -241,7 +233,8 @@ fun SettingsScreen(
         TierOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), stringResource(R.string.badge_rec_oled), BadgeTone.PRO, stringResource(R.string.desc_theme_dark)),
         TierOption(ThemeMode.OCEAN_BLUE, stringResource(R.string.settings_theme_ocean), stringResource(R.string.badge_ocean), BadgeTone.BALANCED, stringResource(R.string.desc_theme_ocean)),
         TierOption(ThemeMode.SOFT_SAGE, stringResource(R.string.settings_theme_sage), stringResource(R.string.badge_sage), BadgeTone.LIGHT, stringResource(R.string.desc_theme_sage)),
-        TierOption(ThemeMode.LIGHT_MINT, stringResource(R.string.settings_theme_mint), stringResource(R.string.badge_mint), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_mint))
+        TierOption(ThemeMode.LIGHT_MINT, stringResource(R.string.settings_theme_mint), stringResource(R.string.badge_mint), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_mint)),
+        TierOption(ThemeMode.DARK_MINT, stringResource(R.string.settings_theme_dark_mint), stringResource(R.string.badge_dark_mint), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_dark_mint))
     )
 
     Column(

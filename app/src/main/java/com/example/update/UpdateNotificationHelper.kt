@@ -29,7 +29,7 @@ object UpdateNotificationHelper {
     const val EXTRA_OPEN_UPDATE_DIALOG = "extra_open_update_dialog"
     const val EXTRA_VERSION_CODE = "extra_update_version_code"
 
-    fun ensureChannel(context: Context, languageTag: String = "system") {
+    fun ensureChannel(context: Context, languageTag: String = "en") {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val localized = LocaleHelper.wrapContext(context, languageTag)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -45,11 +45,11 @@ object UpdateNotificationHelper {
         manager.createNotificationChannel(channel)
     }
 
-    fun showUpdateAvailable(context: Context, info: UpdateInfo, languageTag: String = "system") {
+    fun showUpdateAvailable(context: Context, info: UpdateInfo, languageTag: String = "en"): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            return
+            return false
         }
 
         ensureChannel(context, languageTag)
@@ -134,9 +134,10 @@ object UpdateNotificationHelper {
             .setContentIntent(openPi)
             .build()
 
-        runCatching {
+        return runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-        }
+            true
+        }.getOrDefault(false)
     }
 
     fun cancel(context: Context) {

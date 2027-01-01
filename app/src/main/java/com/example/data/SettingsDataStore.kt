@@ -103,7 +103,8 @@ class SettingsDataStore(private val context: Context) {
             watermarkText = "ClearRec", // Permanently locked brand watermark
             filePrefix = prefs[Keys.FILE_PREFIX] ?: "ClearRec",
             themeMode = resolvedTheme,
-            languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system",
+            languageTag = prefs[Keys.LANGUAGE_TAG]
+                ?.takeIf { it.isNotBlank() && it != "system" } ?: "en",
             activePresetName = prefs[Keys.ACTIVE_PRESET] ?: "",
             skippedUpdateVersionCode = prefs[Keys.SKIPPED_UPDATE_CODE] ?: 0,
             lastNotifiedUpdateCode = prefs[Keys.LAST_NOTIFIED_UPDATE_CODE] ?: 0

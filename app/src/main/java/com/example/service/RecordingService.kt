@@ -228,7 +228,7 @@ class RecordingService : Service(), SensorEventListener {
             return
         }
 
-        val langTag = intent.getStringExtra(EXTRA_LANGUAGE_TAG).orEmpty().ifBlank { "system" }
+        val langTag = intent.getStringExtra(EXTRA_LANGUAGE_TAG).orEmpty().ifBlank { "en" }
         uiContext = LocaleHelper.wrapContext(this, langTag)
 
         val audioMode = runCatching {

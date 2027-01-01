@@ -165,6 +165,36 @@ private val ClearRecMintColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFC4F0DD)
 )
 
+private val ClearRecDarkMintColorScheme = darkColorScheme(
+    primary = DarkMintPrimary,
+    onPrimary = Color(0xFF002415),
+    primaryContainer = DarkMintPrimaryContainer,
+    onPrimaryContainer = Color(0xFFA7F3D0),
+    secondary = DarkMintSecondary,
+    onSecondary = Color(0xFF002617),
+    secondaryContainer = DarkMintSecondaryContainer,
+    onSecondaryContainer = Color(0xFFA7F3D0),
+    tertiary = DarkMintEmerald,
+    onTertiary = Color(0xFF002615),
+    tertiaryContainer = Color(0xFF0C3E2B),
+    onTertiaryContainer = Color(0xFFA7F3D0),
+    background = DarkMintBg,
+    onBackground = DarkMintOnSurface,
+    surface = DarkMintSurface,
+    onSurface = DarkMintOnSurface,
+    surfaceVariant = DarkMintSurfaceVariant,
+    onSurfaceVariant = DarkMintOnSurfaceMuted,
+    outline = DarkMintBorder,
+    outlineVariant = DarkMintBorder.copy(alpha = 0.72f),
+    error = Color(0xFFFF6B6B),
+    onError = Color(0xFF2B0000),
+    surfaceContainerLowest = DarkMintBg,
+    surfaceContainerLow = DarkMintSurface,
+    surfaceContainer = DarkMintSurface,
+    surfaceContainerHigh = DarkMintSurfaceVariant,
+    surfaceContainerHighest = Color(0xFF1B332A)
+)
+
 data class ClearRecExtraColors(
     val borderSubtle: Color,
     val statusLive: Color,
@@ -196,7 +226,8 @@ enum class ThemeMode {
     DARK,
     OCEAN_BLUE,
     SOFT_SAGE,
-    LIGHT_MINT
+    LIGHT_MINT,
+    DARK_MINT
 }
 
 @Composable
@@ -204,7 +235,7 @@ fun ClearRecTheme(
     themeMode: ThemeMode = ThemeMode.LIGHT,
     content: @Composable () -> Unit
 ) {
-    val isDark = themeMode == ThemeMode.DARK
+    val isDark = themeMode == ThemeMode.DARK || themeMode == ThemeMode.DARK_MINT
 
     val colorScheme = when (themeMode) {
         ThemeMode.LIGHT -> ClearRecLightColorScheme
@@ -212,6 +243,7 @@ fun ClearRecTheme(
         ThemeMode.OCEAN_BLUE -> ClearRecOceanColorScheme
         ThemeMode.SOFT_SAGE -> ClearRecSageColorScheme
         ThemeMode.LIGHT_MINT -> ClearRecMintColorScheme
+        ThemeMode.DARK_MINT -> ClearRecDarkMintColorScheme
     }
 
     val extraColors = when (themeMode) {
@@ -249,6 +281,13 @@ fun ClearRecTheme(
             statusReady = MintEmerald,
             statusWarning = MintAmber,
             isDark = false
+        )
+        ThemeMode.DARK_MINT -> ClearRecExtraColors(
+            borderSubtle = DarkMintBorder,
+            statusLive = Color(0xFFFF4D6D),
+            statusReady = DarkMintEmerald,
+            statusWarning = DarkMintAmber,
+            isDark = true
         )
     }
 

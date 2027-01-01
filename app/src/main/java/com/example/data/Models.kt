@@ -94,7 +94,7 @@ data class RecordingConfig(
     val watermarkText: String = "ClearRec",
     val filePrefix: String = "ClearRec",
     val themeMode: ThemeMode = ThemeMode.LIGHT,
-    val languageTag: String = "system",
+    val languageTag: String = "en",
     val activePresetName: String = "",
     val skippedUpdateVersionCode: Int = 0,
     val lastNotifiedUpdateCode: Int = 0
@@ -147,7 +147,6 @@ data class AppLanguage(
 )
 
 val SupportedLanguages: List<AppLanguage> = listOf(
-    AppLanguage("system", "System Default", "Device Default", "🌐"),
     AppLanguage("en", "English", "English", "🇺🇸"),
     AppLanguage("my", "မြန်မာ", "Burmese (Myanmar)", "🇲🇲"),
     AppLanguage("zh-CN", "中文 (简体)", "Chinese (Simplified)", "🇨🇳"),
