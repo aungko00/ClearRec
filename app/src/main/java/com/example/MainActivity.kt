@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshMedia()
+        viewModel.checkForUpdates(silent = true)
     }
 
     private fun prepareAndStartCapture() {

@@ -14,6 +14,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,6 +93,7 @@ import com.example.data.RecordingConfig
 import com.example.data.ResolutionOption
 import com.example.data.SupportedLanguages
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.hoverInteractive
 import com.example.ui.theme.LocalClearRecColors
 import com.example.ui.theme.ThemeMode
 import com.example.util.UpdateInfo
@@ -552,13 +554,16 @@ private fun <T> RecommendedDropdownCard(
         )
 
         // Trigger Header Card
+        val triggerInteraction = remember { MutableInteractionSource() }
         Surface(
             onClick = { expanded = !expanded },
+            interactionSource = triggerInteraction,
             shape = RoundedCornerShape(10.dp),
             color = cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.72f else 0.70f),
             border = BorderStroke(1.dp, if (expanded) cs.secondary.copy(alpha = 0.8f) else extra.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
+                .hoverInteractive(triggerInteraction, cornerRadius = 10.dp, hoverBorderColor = cs.secondary)
                 .let { if (testTag != null) it.testTag(testTag) else it }
         ) {
             Row(
@@ -602,15 +607,19 @@ private fun <T> RecommendedDropdownCard(
                 Column(modifier = Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     options.forEach { opt ->
                         val isSelected = opt.value == selectedValue
+                        val optInteraction = remember(opt.value) { MutableInteractionSource() }
                         Surface(
                             onClick = {
                                 onSelect(opt.value)
                                 expanded = false
                             },
+                            interactionSource = optInteraction,
                             shape = RoundedCornerShape(12.dp),
                             color = if (isSelected) cs.secondaryContainer.copy(alpha = 0.55f) else Color.Transparent,
                             border = if (isSelected) BorderStroke(1.dp, cs.secondary.copy(alpha = 0.5f)) else null,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .hoverInteractive(optInteraction, cornerRadius = 12.dp, hoverBorderColor = cs.secondary, hoverScale = 1.008f)
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                 Row(
@@ -811,13 +820,16 @@ private fun LanguageDropdownCard(
             modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
         )
 
+        val langTriggerInteraction = remember { MutableInteractionSource() }
         Surface(
             onClick = { expanded = !expanded },
+            interactionSource = langTriggerInteraction,
             shape = RoundedCornerShape(10.dp),
             color = cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.72f else 0.70f),
             border = BorderStroke(1.dp, if (expanded) cs.secondary.copy(alpha = 0.8f) else extra.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
+                .hoverInteractive(langTriggerInteraction, cornerRadius = 10.dp, hoverBorderColor = cs.secondary)
                 .let { if (testTag != null) it.testTag(testTag) else it }
         ) {
             Row(
@@ -880,16 +892,20 @@ private fun LanguageDropdownCard(
                     ) {
                         filtered.forEach { lang ->
                             val isSelected = lang.tag == selectedTag
+                            val langOptInteraction = remember(lang.tag) { MutableInteractionSource() }
                             Surface(
                                 onClick = {
                                     onSelect(lang.tag)
                                     query = ""
                                     expanded = false
                                 },
+                                interactionSource = langOptInteraction,
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (isSelected) cs.secondaryContainer.copy(alpha = 0.55f) else Color.Transparent,
                                 border = if (isSelected) BorderStroke(1.dp, cs.secondary.copy(alpha = 0.5f)) else null,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .hoverInteractive(langOptInteraction, cornerRadius = 12.dp, hoverBorderColor = cs.secondary, hoverScale = 1.008f)
                             ) {
                                 Row(
                                     modifier = Modifier

@@ -70,7 +70,8 @@
     <string name="library_undo">Undo</string>
     <string name="library_selected_count">%1$d selected</string>
     <string name="library_select_all">Select All</string>
-    <string name="library_deselect_all">Clear</string>
+    <string name="library_deselect_all">Deselect</string>
+    <string name="library_deleted">Deleted</string>
     <string name="library_save_changes">Save</string>
     <string name="library_clear_trash">Empty Trash</string>
     <string name="library_details">Details</string>
@@ -306,4 +307,10 @@
     <string name="notif_update_skip">Skip</string>
     <string name="notif_update_later">Later</string>
     <string name="notif_update_desc_fallback">A new ClearRec version is ready to install.</string>
+
+    <!-- Exit Confirmation Dialog -->
+    <string name="exit_dialog_title">Exit ClearRec?</string>
+    <string name="exit_dialog_message">Are you sure you want to leave the app?</string>
+    <string name="exit_dialog_cancel">Stay</string>
+    <string name="exit_dialog_confirm">Exit</string>
 </resources>

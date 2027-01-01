@@ -21,9 +21,9 @@ import com.example.R
 import kotlin.math.abs
 
 /**
- * Draggable floating control ball that expands into a crisp studio pill using
- * vector icons that match the ClearRec Material iconography.
- * Strictly displays Brush / Facecam buttons ONLY when enabled in Quick Controls / Settings.
+ * Draggable rounded-square floating control button that expands into a crisp studio bar
+ * using the exact same Material Rounded icons as RecordScreen when recording:
+ * Pause, Resume (Play), Stop, Snapshot (CameraAlt), Brush, and Facecam.
  */
 class FloatingControlManager(
     private val context: Context,
@@ -139,46 +139,57 @@ class FloatingControlManager(
         isPaused = paused
         val badge = badgeView
         if (rootView != null && badge != null) {
-            // Update in-place so buttons keep receiving touch events cleanly!
-            badge.text = if (expanded) elapsedLabel else "● $elapsedLabel"
+            badge.text = if (expanded) elapsedLabel else "■ $elapsedLabel"
             val accentColor = if (isPaused) Color.parseColor("#FCD34D") else Color.parseColor("#FF4254")
             badge.setTextColor(accentColor)
             if (pauseChanged) {
+                val dp = { v: Int -> (v * context.resources.displayMetrics.density).toInt() }
                 (rootView?.background as? GradientDrawable)?.setStroke(
-                    (1f * context.resources.displayMetrics.density).toInt(),
-                    if (isPaused) Color.argb(170, 252, 211, 77) else Color.argb(165, 255, 66, 84)
+                    dp(1),
+                    if (isPaused) Color.argb(185, 252, 211, 77) else Color.argb(185, 255, 66, 84)
                 )
                 pauseBtnView?.let { btn ->
                     btn.setImageResource(if (isPaused) R.drawable.ic_flt_play else R.drawable.ic_flt_pause)
+                    btn.background = makeSquareBtnDrawable(
+                        bgColor = Color.parseColor("#252D3D"),
+                        strokeColor = (if (isPaused) Color.parseColor("#4ADE80") else Color.parseColor("#FCD34D"))
+                    )
                     ImageViewCompat.setImageTintList(
                         btn,
-                        ColorStateList.valueOf(if (isPaused) Color.parseColor("#FCD34D") else Color.WHITE)
+                        ColorStateList.valueOf(if (isPaused) Color.parseColor("#4ADE80") else Color.parseColor("#FCD34D"))
                     )
                 }
             }
         }
     }
 
-    private fun updateFeatureButtonStates() {
+    private fun makeSquareBtnDrawable(bgColor: Int, strokeColor: Int? = null): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val dp = { v: Int -> (v * density).toInt() }
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(9).toFloat()
+            setColor(bgColor)
+            if (strokeColor != null) setStroke(dp(1), strokeColor)
+        }
+    }
+
+    private fun updateFeatureButtonStates() {
         brushBtnView?.let { btn ->
-            btn.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (isBrushActive) Color.parseColor("#10374A") else Color.parseColor("#252D3D"))
-                if (isBrushActive) setStroke(dp(1), Color.parseColor("#38BDF8"))
-            }
+            btn.background = makeSquareBtnDrawable(
+                bgColor = if (isBrushActive) Color.parseColor("#10374A") else Color.parseColor("#252D3D"),
+                strokeColor = if (isBrushActive) Color.parseColor("#38BDF8") else Color.parseColor("#3A455B")
+            )
             ImageViewCompat.setImageTintList(
                 btn,
                 ColorStateList.valueOf(if (isBrushActive) Color.parseColor("#38BDF8") else Color.WHITE)
             )
         }
         facecamBtnView?.let { btn ->
-            btn.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (isFacecamActive) Color.parseColor("#10374A") else Color.parseColor("#252D3D"))
-                if (isFacecamActive) setStroke(dp(1), Color.parseColor("#38BDF8"))
-            }
+            btn.background = makeSquareBtnDrawable(
+                bgColor = if (isFacecamActive) Color.parseColor("#10374A") else Color.parseColor("#252D3D"),
+                strokeColor = if (isFacecamActive) Color.parseColor("#38BDF8") else Color.parseColor("#3A455B")
+            )
             ImageViewCompat.setImageTintList(
                 btn,
                 ColorStateList.valueOf(if (isFacecamActive) Color.parseColor("#38BDF8") else Color.WHITE)
@@ -198,22 +209,24 @@ class FloatingControlManager(
         brushBtnView = null
         facecamBtnView = null
 
+        // Crisp rounded-square floating container
         container.background = GradientDrawable().apply {
-            setColor(Color.argb(242, 16, 20, 28))
-            cornerRadius = dp(28).toFloat()
+            shape = GradientDrawable.RECTANGLE
+            setColor(Color.argb(244, 15, 19, 26))
+            cornerRadius = dp(12).toFloat()
             setStroke(
                 dp(1),
-                if (isPaused) Color.argb(170, 252, 211, 77) else Color.argb(165, 255, 66, 84)
+                if (isPaused) Color.argb(185, 252, 211, 77) else Color.argb(185, 255, 66, 84)
             )
         }
-        container.setPadding(dp(if (expanded) 10 else 8), dp(6), dp(if (expanded) 8 else 8), dp(6))
+        container.setPadding(dp(if (expanded) 10 else 10), dp(7), dp(if (expanded) 8 else 10), dp(7))
 
         val badge = TextView(context).apply {
-            text = if (expanded) elapsedLabel else "● $elapsedLabel"
+            text = if (expanded) elapsedLabel else "■ $elapsedLabel"
             setTextColor(if (isPaused) Color.parseColor("#FCD34D") else Color.parseColor("#FF4254"))
             textSize = 12.5f
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            setPadding(dp(6), dp(8), dp(6), dp(8))
+            setPadding(dp(4), dp(8), dp(4), dp(8))
         }
         badgeView = badge
 
@@ -259,7 +272,7 @@ class FloatingControlManager(
         container.addView(badge)
 
         if (expanded) {
-            fun addIconBtn(
+            fun addSquareIconBtn(
                 @DrawableRes iconRes: Int,
                 contentDesc: String,
                 bgColor: Int,
@@ -267,7 +280,7 @@ class FloatingControlManager(
                 strokeColor: Int? = null,
                 action: () -> Unit
             ): ImageView {
-                val btnSize = dp(34)
+                val btnSize = dp(36)
                 val pad = dp(8)
                 val iv = ImageView(context).apply {
                     setImageDrawable(ContextCompat.getDrawable(context, iconRes))
@@ -275,11 +288,7 @@ class FloatingControlManager(
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     setPadding(pad, pad, pad, pad)
                     ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(iconTint))
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(bgColor)
-                        if (strokeColor != null) setStroke(dp(1), strokeColor)
-                    }
+                    background = makeSquareBtnDrawable(bgColor, strokeColor)
                     layoutParams = LinearLayout.LayoutParams(btnSize, btnSize).apply {
                         marginStart = dp(6)
                     }
@@ -289,54 +298,60 @@ class FloatingControlManager(
                 return iv
             }
 
-            pauseBtnView = addIconBtn(
+            // Pause / Resume — exact RecordScreen Icons.Rounded.Pause / PlayArrow + matching accent colors
+            pauseBtnView = addSquareIconBtn(
                 iconRes = if (isPaused) R.drawable.ic_flt_play else R.drawable.ic_flt_pause,
                 contentDesc = context.getString(if (isPaused) R.string.studio_resume else R.string.studio_pause),
                 bgColor = Color.parseColor("#252D3D"),
-                iconTint = if (isPaused) Color.parseColor("#FCD34D") else Color.WHITE
+                iconTint = if (isPaused) Color.parseColor("#4ADE80") else Color.parseColor("#FCD34D"),
+                strokeColor = if (isPaused) Color.parseColor("#4ADE80") else Color.parseColor("#FCD34D")
             ) { onPauseResume() }
 
-            addIconBtn(
+            // Stop — exact RecordScreen Icons.Rounded.Stop
+            addSquareIconBtn(
                 iconRes = R.drawable.ic_flt_stop,
                 contentDesc = context.getString(R.string.studio_stop),
                 bgColor = Color.parseColor("#FF4254"),
                 iconTint = Color.WHITE
             ) { onStop() }
 
-            addIconBtn(
+            // Snapshot — exact RecordScreen Icons.Rounded.CameraAlt
+            addSquareIconBtn(
                 iconRes = R.drawable.ic_flt_snapshot,
                 contentDesc = context.getString(R.string.studio_snapshot),
                 bgColor = Color.parseColor("#252D3D"),
-                iconTint = Color.parseColor("#38BDF8")
+                iconTint = Color.parseColor("#38BDF8"),
+                strokeColor = Color.parseColor("#38BDF8")
             ) { onSnapshot() }
 
-            // Strictly show Brush button ONLY when Brush is enabled in Quick Controls
+            // Brush — exact RecordScreen Icons.Rounded.Brush (shown ONLY when Brush is ON)
             if (showBrushButton) {
-                brushBtnView = addIconBtn(
+                brushBtnView = addSquareIconBtn(
                     iconRes = R.drawable.ic_flt_brush,
                     contentDesc = context.getString(R.string.studio_brush),
                     bgColor = if (isBrushActive) Color.parseColor("#10374A") else Color.parseColor("#252D3D"),
                     iconTint = if (isBrushActive) Color.parseColor("#38BDF8") else Color.WHITE,
-                    strokeColor = if (isBrushActive) Color.parseColor("#38BDF8") else null
+                    strokeColor = if (isBrushActive) Color.parseColor("#38BDF8") else Color.parseColor("#3A455B")
                 ) { onToggleBrush() }
             }
 
-            // Strictly show Facecam button ONLY when Facecam is enabled in Quick Controls
+            // Facecam — shown ONLY when Facecam is ON
             if (showFacecamButton) {
-                facecamBtnView = addIconBtn(
+                facecamBtnView = addSquareIconBtn(
                     iconRes = R.drawable.ic_flt_facecam,
                     contentDesc = context.getString(R.string.studio_facecam),
                     bgColor = if (isFacecamActive) Color.parseColor("#10374A") else Color.parseColor("#252D3D"),
                     iconTint = if (isFacecamActive) Color.parseColor("#38BDF8") else Color.WHITE,
-                    strokeColor = if (isFacecamActive) Color.parseColor("#38BDF8") else null
+                    strokeColor = if (isFacecamActive) Color.parseColor("#38BDF8") else Color.parseColor("#3A455B")
                 ) { onToggleFacecam() }
             }
 
-            addIconBtn(
+            addSquareIconBtn(
                 iconRes = R.drawable.ic_flt_close,
                 contentDesc = context.getString(R.string.close),
                 bgColor = Color.parseColor("#1C222E"),
-                iconTint = Color.parseColor("#CBD5E1")
+                iconTint = Color.parseColor("#CBD5E1"),
+                strokeColor = Color.parseColor("#323B4E")
             ) {
                 expanded = false
                 onDismiss()

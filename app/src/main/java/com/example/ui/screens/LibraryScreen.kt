@@ -93,6 +93,7 @@ import com.example.data.SortOrder
 import com.example.data.ToolType
 import com.example.ui.components.TextureVideoPlayer
 import com.example.ui.components.VideoFrameThumbnail
+import com.example.ui.components.hoverInteractive
 import com.example.ui.theme.LocalClearRecColors
 
 @Composable
@@ -640,12 +641,16 @@ fun LibraryScreen(
 private fun FilterChipPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(10.dp),
         color = if (selected) cs.primary else cs.surface,
         border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
-        modifier = Modifier.height(48.dp)
+        modifier = Modifier
+            .height(48.dp)
+            .hoverInteractive(interaction, cornerRadius = 10.dp, hoverBorderColor = cs.primary)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(
@@ -714,14 +719,21 @@ private fun MediaListRow(
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (selected) cs.secondaryContainer else cs.surface,
         border = BorderStroke(1.dp, if (selected) cs.secondary else extra.borderSubtle),
         modifier = Modifier
             .fillMaxWidth()
+            .hoverInteractive(interaction, cornerRadius = 16.dp, hoverBorderColor = cs.primary, hoverScale = 1.008f)
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -825,14 +837,21 @@ private fun MediaGridCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (selected) cs.secondaryContainer else cs.surface,
         border = BorderStroke(1.dp, if (selected) cs.secondary else extra.borderSubtle),
         modifier = Modifier
             .fillMaxWidth()
+            .hoverInteractive(interaction, cornerRadius = 16.dp, hoverBorderColor = cs.primary, hoverScale = 1.015f)
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
     ) {
         Column {
             Box(
@@ -945,13 +964,16 @@ private fun SelectionToolChip(
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(10.dp),
         color = cs.surface,
         border = BorderStroke(1.dp, extra.borderSubtle),
         modifier = Modifier
             .height(48.dp)
+            .hoverInteractive(interaction, cornerRadius = 10.dp, hoverBorderColor = cs.primary)
             .testTag(testTag)
     ) {
         Row(
@@ -974,13 +996,17 @@ private fun SelectionToolChip(
 private fun ActionChipBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             onClick = onClick,
+            interactionSource = interaction,
             shape = RoundedCornerShape(12.dp),
             color = cs.surfaceVariant.copy(alpha = 0.55f),
             border = BorderStroke(1.dp, extra.borderSubtle),
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier
+                .size(48.dp)
+                .hoverInteractive(interaction, cornerRadius = 12.dp, hoverBorderColor = cs.primary)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = label, tint = cs.onSurface, modifier = Modifier.size(20.dp))

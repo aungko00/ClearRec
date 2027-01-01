@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,19 +62,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.components.hoverInteractive
 import com.example.R
 import com.example.data.AudioSourceMode
 import com.example.data.FormatUtils
@@ -114,7 +118,7 @@ fun RecordScreen(
     val isCountdown = sessionState is RecordingSessionState.Countdown
 
     val pulseTransition = rememberInfiniteTransition(label = "recordPulse")
-    val haloScale by pulseTransition.animateFloat(
+    val haloScaleState = pulseTransition.animateFloat(
         initialValue = 1f,
         targetValue = 1.18f,
         animationSpec = infiniteRepeatable(
@@ -123,7 +127,7 @@ fun RecordScreen(
         ),
         label = "haloScale"
     )
-    val haloAlpha by pulseTransition.animateFloat(
+    val haloAlphaState = pulseTransition.animateFloat(
         initialValue = 0.28f,
         targetValue = 0.08f,
         animationSpec = infiniteRepeatable(
@@ -132,17 +136,17 @@ fun RecordScreen(
         ),
         label = "haloAlpha"
     )
-    val dotScale by pulseTransition.animateFloat(
-        initialValue = 0.86f,
-        targetValue = 1.24f,
+    val dotScaleState = pulseTransition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.22f,
         animationSpec = infiniteRepeatable(
             animation = tween(900, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "dotScale"
     )
-    val dotAlpha by pulseTransition.animateFloat(
-        initialValue = 0.38f,
+    val dotAlphaState = pulseTransition.animateFloat(
+        initialValue = 0.42f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(900, easing = FastOutSlowInEasing),
@@ -205,13 +209,16 @@ fun RecordScreen(
                         )
                     }
                     Spacer(Modifier.width(6.dp))
+                    val themeToggleInteraction = remember { MutableInteractionSource() }
                     Surface(
                         onClick = onToggleThemeQuick,
+                        interactionSource = themeToggleInteraction,
                         shape = RoundedCornerShape(10.dp),
                         color = cs.surface,
                         border = BorderStroke(1.dp, extra.borderSubtle),
                         modifier = Modifier
                             .size(48.dp)
+                            .hoverInteractive(themeToggleInteraction, cornerRadius = 10.dp, hoverBorderColor = cs.primary)
                             .testTag("quick_theme_toggle")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -463,28 +470,46 @@ fun RecordScreen(
                                 }
                             }
                         } else {
+                            val startInteraction = remember { MutableInteractionSource() }
                             Box(contentAlignment = Alignment.Center) {
                                 Box(
                                     modifier = Modifier
                                         .size(98.dp)
-                                        .scale(1.02f)
+                                        .graphicsLayer {
+                                            scaleX = 1.02f
+                                            scaleY = 1.02f
+                                            alpha = haloAlphaState.value * 0.65f
+                                        }
                                         .clip(CircleShape)
-                                        .background(cs.primary.copy(alpha = haloAlpha * 0.65f))
+                                        .background(cs.primary)
                                 )
                                 Box(
                                     modifier = Modifier
                                         .size(86.dp)
-                                        .scale(haloScale * 0.96f)
+                                        .graphicsLayer {
+                                            val s = haloScaleState.value * 0.96f
+                                            scaleX = s
+                                            scaleY = s
+                                            alpha = haloAlphaState.value * 0.42f
+                                        }
                                         .clip(CircleShape)
-                                        .background(cs.primary.copy(alpha = haloAlpha * 0.42f))
+                                        .background(cs.primary)
                                 )
                                 Surface(
                                     onClick = onStartClick,
+                                    interactionSource = startInteraction,
                                     shape = CircleShape,
                                     color = cs.primary,
                                     shadowElevation = 6.dp,
                                     modifier = Modifier
                                         .size(76.dp)
+                                        .hoverInteractive(
+                                            interactionSource = startInteraction,
+                                            cornerRadius = 38.dp,
+                                            hoverBorderColor = Color.White,
+                                            hoverScale = 1.04f,
+                                            pressScale = 0.94f
+                                        )
                                         .testTag("start_record_button")
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -588,8 +613,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_audio),
                         subtitle = audioLabel,
                         active = config.audioSource != AudioSourceMode.MUTE,
-                        dotScale = dotScale,
-                        dotAlpha = dotAlpha,
+                        dotScaleState = dotScaleState,
+                        dotAlphaState = dotAlphaState,
                         onClick = onCycleAudio,
                         modifier = Modifier
                             .weight(1f)
@@ -600,8 +625,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_floating),
                         subtitle = if (config.floatingEnabled) stateOn else stateOff,
                         active = config.floatingEnabled,
-                        dotScale = dotScale,
-                        dotAlpha = dotAlpha,
+                        dotScaleState = dotScaleState,
+                        dotAlphaState = dotAlphaState,
                         onClick = onToggleFloating,
                         modifier = Modifier
                             .weight(1f)
@@ -612,8 +637,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_facecam),
                         subtitle = if (config.facecamEnabled) stateOn else stateOff,
                         active = config.facecamEnabled,
-                        dotScale = dotScale,
-                        dotAlpha = dotAlpha,
+                        dotScaleState = dotScaleState,
+                        dotAlphaState = dotAlphaState,
                         onClick = onToggleFacecam,
                         modifier = Modifier
                             .weight(1f)
@@ -629,8 +654,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_brush),
                         subtitle = if (config.brushEnabled) stateOn else stateOff,
                         active = config.brushEnabled,
-                        dotScale = dotScale,
-                        dotAlpha = dotAlpha,
+                        dotScaleState = dotScaleState,
+                        dotAlphaState = dotAlphaState,
                         onClick = onToggleBrush,
                         modifier = Modifier
                             .weight(1f)
@@ -641,8 +666,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_countdown),
                         subtitle = if (config.countdownSec == 0) stateOff else "${config.countdownSec}s",
                         active = config.countdownSec > 0,
-                        dotScale = dotScale,
-                        dotAlpha = dotAlpha,
+                        dotScaleState = dotScaleState,
+                        dotAlphaState = dotAlphaState,
                         onClick = onCycleCountdown,
                         modifier = Modifier
                             .weight(1f)
@@ -654,8 +679,8 @@ fun RecordScreen(
                         subtitle = stringResource(R.string.state_on_locked),
                         active = true,
                         locked = true,
-                        dotScale = dotScale,
-                        dotAlpha = dotAlpha,
+                        dotScaleState = dotScaleState,
+                        dotAlphaState = dotAlphaState,
                         onClick = onToggleWatermark,
                         modifier = Modifier
                             .weight(1f)
@@ -678,12 +703,16 @@ private fun PresetChip(
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(10.dp),
         color = if (selected) cs.primary else cs.surface,
         border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
-        modifier = Modifier.height(48.dp)
+        modifier = Modifier
+            .height(48.dp)
+            .hoverInteractive(interaction, cornerRadius = 10.dp, hoverBorderColor = cs.primary)
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -706,22 +735,26 @@ private fun QuickControlTile(
     subtitle: String,
     active: Boolean,
     locked: Boolean = false,
-    dotScale: Float = 1f,
-    dotAlpha: Float = 1f,
+    dotScaleState: State<Float>? = null,
+    dotAlphaState: State<Float>? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(12.dp),
         color = if (active) cs.surfaceVariant.copy(alpha = 0.65f) else cs.surface,
         border = BorderStroke(
             width = 1.dp,
             color = if (active) cs.primary.copy(alpha = 0.7f) else extra.borderSubtle
         ),
-        modifier = modifier.height(70.dp)
+        modifier = modifier
+            .height(70.dp)
+            .hoverInteractive(interaction, cornerRadius = 12.dp, hoverBorderColor = cs.primary)
     ) {
         Column(
             modifier = Modifier
@@ -751,13 +784,21 @@ private fun QuickControlTile(
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(9.dp)
-                            .scale(if (active) dotScale else 1f)
+                            .size(7.dp)
+                            .graphicsLayer {
+                                if (active && dotScaleState != null && dotAlphaState != null) {
+                                    val s = dotScaleState.value
+                                    scaleX = s
+                                    scaleY = s
+                                    alpha = dotAlphaState.value
+                                } else {
+                                    scaleX = 1f
+                                    scaleY = 1f
+                                    alpha = 1f
+                                }
+                            }
                             .clip(CircleShape)
-                            .background(
-                                if (active) cs.primary.copy(alpha = dotAlpha)
-                                else cs.outline
-                            )
+                            .background(if (active) cs.primary else cs.outline)
                     )
                 }
             }
@@ -790,14 +831,17 @@ private fun LiveCircleAction(
     testTag: String
 ) {
     val cs = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             onClick = onClick,
+            interactionSource = interaction,
             shape = CircleShape,
             color = cs.surfaceVariant,
             border = BorderStroke(1.dp, tint.copy(alpha = 0.4f)),
             modifier = Modifier
                 .size(54.dp)
+                .hoverInteractive(interaction, cornerRadius = 27.dp, hoverBorderColor = tint, hoverScale = 1.05f)
                 .testTag(testTag)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -817,11 +861,15 @@ private fun SmallPillToggle(
     onClick: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(50),
         color = if (active) cs.secondaryContainer else cs.surfaceVariant,
-        modifier = Modifier.height(48.dp)
+        modifier = Modifier
+            .height(48.dp)
+            .hoverInteractive(interaction, cornerRadius = 24.dp, hoverBorderColor = cs.secondary)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp),

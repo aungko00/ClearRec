@@ -66,7 +66,8 @@
     <string name="library_undo">ပြန်လည်</string>
     <string name="library_selected_count">%1$d ခု ရွေးထားသည်</string>
     <string name="library_select_all">အားလုံးရွေး</string>
-    <string name="library_deselect_all">ပယ်ဖျက်</string>
+    <string name="library_deselect_all">ရွေးမှုဖြုတ်</string>
+    <string name="library_deleted">ဖျက်ပြီးပါပြီ</string>
     <string name="library_save_changes">သိမ်းရန်</string>
     <string name="library_clear_trash">အမှိုက်ပုံးရှင်း</string>
     <string name="library_details">အသေးစိတ်</string>
@@ -298,4 +299,10 @@
     <string name="notif_update_skip">ကျော်မည်</string>
     <string name="notif_update_later">နောက်မှ</string>
     <string name="notif_update_desc_fallback">ClearRec ဗားရှင်းအသစ်ကို တင်ရန် အသင့်ဖြစ်ပါပြီ။</string>
+
+    <!-- Exit Confirmation Dialog -->
+    <string name="exit_dialog_title">ClearRec မှ ထွက်မလား?</string>
+    <string name="exit_dialog_message">App ကနေ ထွက်မှာ သေချာပါသလား?</string>
+    <string name="exit_dialog_cancel">မထွက်ပါ</string>
+    <string name="exit_dialog_confirm">ထွက်မည်</string>
 </resources>

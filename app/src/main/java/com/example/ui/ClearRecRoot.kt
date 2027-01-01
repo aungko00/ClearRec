@@ -1,7 +1,9 @@
 package com.example.ui
 
+import android.app.Activity
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
@@ -35,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.R
 import com.example.data.AudioSourceMode
+import com.example.data.RecordingSessionState
 import com.example.data.ToolType
 import com.example.service.RecordingService
 import com.example.ui.screens.LibraryScreen
@@ -63,6 +67,7 @@ import com.example.ui.screens.RecordScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.ToolsScreen
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.ExitConfirmDialog
 import com.example.ui.screens.readPermissionSnapshot
 import com.example.ui.theme.ClearRecTheme
 import com.example.ui.theme.ThemeMode
@@ -70,6 +75,7 @@ import com.example.util.LocaleHelper
 import com.example.util.UpdateState
 import com.example.util.safeStartActivity
 import com.example.viewmodel.ClearRecViewModel
+import kotlinx.coroutines.delay
 
 private data class NavTab(
     val index: Int,
@@ -111,10 +117,19 @@ fun ClearRecRoot(
     var currentTab by rememberSaveable { mutableIntStateOf(0) }
     var pendingToolUri by remember { mutableStateOf<Uri?>(null) }
     var pendingToolType by remember { mutableStateOf<ToolType?>(null) }
+    var showExitDialog by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var permTick by remember { mutableIntStateOf(0) }
     var gateCompleted by rememberSaveable { mutableStateOf(readPermissionSnapshot(baseContext).allGranted) }
+
+    // Auto-dismiss "Recording saved" banner after 4 seconds
+    LaunchedEffect(sessionState) {
+        if (sessionState is RecordingSessionState.Completed) {
+            delay(4000L)
+            viewModel.clearCompletedBanner()
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -174,6 +189,13 @@ fun ClearRecRoot(
                     )
                 }
             } else {
+            BackHandler(enabled = !showExitDialog) {
+                if (currentTab != 0) {
+                    currentTab = 0
+                } else {
+                    showExitDialog = true
+                }
+            }
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useRail = maxWidth >= 600.dp
 
@@ -204,13 +226,7 @@ fun ClearRecRoot(
                                 val next = opts[(opts.indexOf(config.countdownSec).coerceAtLeast(0) + 1) % opts.size]
                                 viewModel.setCountdown(next)
                             },
-                            onToggleWatermark = {
-                                Toast.makeText(
-                                    localizedContext,
-                                    localizedContext.getString(R.string.toast_watermark_locked),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            },
+                            onToggleWatermark = {},
                             onToggleThemeQuick = {
                                 val modes = ThemeMode.entries
                                 val next = modes[(modes.indexOf(config.themeMode) + 1) % modes.size]
@@ -233,10 +249,31 @@ fun ClearRecRoot(
                             onSortChanged = viewModel::setSortOrder,
                             onToggleGrid = viewModel::toggleGridView,
                             onToggleFavorite = viewModel::toggleFavorite,
-                            onMoveToTrash = viewModel::moveToTrash,
+                            onMoveToTrash = { items ->
+                                viewModel.moveToTrash(items)
+                                Toast.makeText(
+                                    localizedContext,
+                                    localizedContext.getString(R.string.library_moved_trash),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
                             onRestore = viewModel::restoreFromTrash,
-                            onDeleteForever = viewModel::deleteForever,
-                            onEmptyTrash = viewModel::emptyTrash,
+                            onDeleteForever = { items ->
+                                viewModel.deleteForever(items)
+                                Toast.makeText(
+                                    localizedContext,
+                                    localizedContext.getString(R.string.library_deleted),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            onEmptyTrash = {
+                                viewModel.emptyTrash()
+                                Toast.makeText(
+                                    localizedContext,
+                                    localizedContext.getString(R.string.library_deleted),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
                             onRename = viewModel::renameItem,
                             onShare = { viewModel.shareItem(it, localizedContext.getString(R.string.library_share)) },
                             onShareMultiple = { viewModel.shareMultiple(it, localizedContext.getString(R.string.library_share)) },
@@ -415,6 +452,15 @@ fun ClearRecRoot(
                     onSkipVersion = viewModel::skipUpdateVersion,
                     onInstallNow = viewModel::installDownloadedApk,
                     onDismiss = viewModel::dismissAutoUpdatePrompt
+                )
+            }
+            if (showExitDialog) {
+                ExitConfirmDialog(
+                    onCancel = { showExitDialog = false },
+                    onConfirmExit = {
+                        showExitDialog = false
+                        (baseContext as? Activity)?.finish()
+                    }
                 )
             }
         }

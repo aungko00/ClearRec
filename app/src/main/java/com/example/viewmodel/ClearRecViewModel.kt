@@ -96,6 +96,8 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     private val _autoPromptUpdate = MutableStateFlow(false)
     val autoPromptUpdate: StateFlow<Boolean> = _autoPromptUpdate.asStateFlow()
     private var updateJob: Job? = null
+    private var lastSilentCheckMs = 0L
+    private var hasShownAutoPromptForCode = 0
 
     init {
         refreshMedia()
@@ -180,18 +182,38 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     // Public GitHub Releases In-App Updater (no token required)
     fun checkForUpdates(silent: Boolean = false) {
         if (_updateState.value is UpdateState.Checking || _updateState.value is UpdateState.Downloading) return
-        if (!silent) {
+        val now = System.currentTimeMillis()
+        if (silent) {
+            val current = _updateState.value
+            if (current is UpdateState.UpdateAvailable) {
+                viewModelScope.launch {
+                    val skipped = settingsStore.configFlow.first().skippedUpdateVersionCode
+                    if (current.info.versionCode != skipped && hasShownAutoPromptForCode != current.info.versionCode) {
+                        hasShownAutoPromptForCode = current.info.versionCode
+                        _autoPromptUpdate.value = true
+                    }
+                }
+                return
+            }
+            if (now - lastSilentCheckMs < 30_000L && current !is UpdateState.Idle) return
+            lastSilentCheckMs = now
+        } else {
             _updateState.value = UpdateState.Checking
         }
         updateJob?.cancel()
         updateJob = viewModelScope.launch {
-            val result = AppUpdateManager.checkForUpdate()
+            var result = AppUpdateManager.checkForUpdate()
+            if (silent && result is UpdateState.Error) {
+                delay(2200L)
+                result = AppUpdateManager.checkForUpdate()
+            }
             if (silent) {
                 if (result is UpdateState.UpdateAvailable) {
                     val cfg = settingsStore.configFlow.first()
                     val remoteCode = result.info.versionCode
                     if (remoteCode != cfg.skippedUpdateVersionCode) {
                         _updateState.value = result
+                        hasShownAutoPromptForCode = remoteCode
                         _autoPromptUpdate.value = true
                         if (remoteCode != cfg.lastNotifiedUpdateCode) {
                             val posted = UpdateNotificationHelper.showUpdateAvailable(
@@ -210,6 +232,7 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
                 if (result is UpdateState.UpdateAvailable) {
                     val cfg = settingsStore.configFlow.first()
                     val remoteCode = result.info.versionCode
+                    hasShownAutoPromptForCode = remoteCode
                     if (remoteCode != cfg.lastNotifiedUpdateCode) {
                         val posted = UpdateNotificationHelper.showUpdateAvailable(
                             context = app,
@@ -418,6 +441,8 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun deleteForever(items: List<MediaItem>) {
+        val removedUris = items.map { it.uri }.toSet()
+        _rawMedia.value = _rawMedia.value.filterNot { it.uri in removedUris }
         viewModelScope.launch {
             items.forEach {
                 mediaStoreRepo.deleteMedia(it.uri)
@@ -428,8 +453,10 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun emptyTrash() {
+        val trashed = allMedia.value.filter { it.trashedAtMs != null }
+        val removedUris = trashed.map { it.uri }.toSet()
+        _rawMedia.value = _rawMedia.value.filterNot { it.uri in removedUris }
         viewModelScope.launch {
-            val trashed = allMedia.value.filter { it.trashedAtMs != null }
             trashed.forEach {
                 mediaStoreRepo.deleteMedia(it.uri)
                 metaRepo.removeMetadata(it.uri.toString())

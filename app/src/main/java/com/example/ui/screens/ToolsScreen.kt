@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,9 +31,7 @@ import androidx.compose.material.icons.outlined.BurstMode
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.MovieCreation
 import androidx.compose.material.icons.outlined.PhotoFilter
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Share
@@ -74,6 +74,7 @@ import com.example.data.FormatUtils
 import com.example.data.ToolJobState
 import com.example.data.ToolType
 import com.example.media.NativeMediaProcessor
+import com.example.ui.components.hoverInteractive
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.LocalClearRecColors
 
@@ -156,9 +157,9 @@ fun ToolsScreen(
                     )
                 }
                 Text(
-                    text = "06",
+                    text = "05",
                     fontFamily = JetBrainsMono,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = cs.onSurfaceVariant
                 )
@@ -166,10 +167,9 @@ fun ToolsScreen(
 
             Spacer(Modifier.height(14.dp))
             HorizontalDivider(color = extra.borderSubtle, thickness = 1.dp)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // Primary Editorial Featured Row (Trim & Compress)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 EditorialToolRow(
                     index = "01",
                     icon = Icons.Outlined.ContentCut,
@@ -202,62 +202,16 @@ fun ToolsScreen(
                     onClick = { openTool(ToolType.EXTRACT_AUDIO) },
                     modifier = Modifier.testTag("tool_audio_card")
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    EditorialToolCompact(
-                        index = "05",
-                        icon = Icons.Outlined.PhotoFilter,
-                        title = stringResource(R.string.tool_frame_title),
-                        desc = stringResource(R.string.tool_frame_desc),
-                        onClick = { openTool(ToolType.EXTRACT_FRAME) },
-                        modifier = Modifier.weight(1f).testTag("tool_frame_card")
-                    )
-                    EditorialToolCompact(
-                        index = "06",
-                        icon = Icons.Outlined.MovieCreation,
-                        title = stringResource(R.string.tool_import_title),
-                        desc = stringResource(R.string.tool_import_desc),
-                        onClick = { openTool(ToolType.TRIM) },
-                        modifier = Modifier.weight(1f).testTag("tool_import_card")
-                    )
-                }
+                EditorialToolRow(
+                    index = "05",
+                    icon = Icons.Outlined.PhotoFilter,
+                    title = stringResource(R.string.tool_frame_title),
+                    desc = stringResource(R.string.tool_frame_desc),
+                    onClick = { openTool(ToolType.EXTRACT_FRAME) },
+                    modifier = Modifier.testTag("tool_frame_card")
+                )
             }
-
             Spacer(Modifier.height(16.dp))
-
-            // Outlined Quick Settings Tile Note
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = cs.surface,
-                border = BorderStroke(1.dp, extra.borderSubtle),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Tune,
-                        contentDescription = null,
-                        tint = cs.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.tool_qs_tile_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = cs.onSurface
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.tool_qs_tile_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = cs.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
         }
     }
 
@@ -295,41 +249,46 @@ private fun EditorialToolRow(
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        interactionSource = interaction,
+        shape = RoundedCornerShape(16.dp),
         color = cs.surface,
         border = BorderStroke(1.dp, extra.borderSubtle),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 88.dp)
+            .hoverInteractive(interaction, cornerRadius = 16.dp, hoverBorderColor = cs.primary)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 18.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = index,
                 fontFamily = JetBrainsMono,
-                fontSize = 11.5.sp,
+                fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = cs.primary,
-                modifier = Modifier.width(26.dp)
+                modifier = Modifier.width(30.dp)
             )
             Icon(
                 imageVector = icon,
                 contentDescription = title,
                 tint = cs.onSurface,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(26.dp)
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 16.sp,
+                        fontSize = 16.5.sp,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 21.sp
+                        lineHeight = 22.sp
                     ),
                     color = cs.onSurface,
                     maxLines = 1,
@@ -339,94 +298,22 @@ private fun EditorialToolRow(
                 Text(
                     text = desc,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Normal,
-                        lineHeight = 16.sp
+                        lineHeight = 17.sp
                     ),
-                    color = cs.onSurfaceVariant.copy(alpha = 0.78f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = null,
-                tint = cs.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditorialToolCompact(
-    index: String,
-    icon: ImageVector,
-    title: String,
-    desc: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val cs = MaterialTheme.colorScheme
-    val extra = LocalClearRecColors.current
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = cs.surface,
-        border = BorderStroke(1.dp, extra.borderSubtle),
-        modifier = modifier.height(116.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = index,
-                    fontFamily = JetBrainsMono,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = cs.primary
-                )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = cs.onSurface,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 20.sp
-                    ),
-                    color = cs.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = desc,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Normal,
-                        lineHeight = 16.sp
-                    ),
-                    color = cs.onSurfaceVariant.copy(alpha = 0.78f),
+                    color = cs.onSurfaceVariant.copy(alpha = 0.80f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(Modifier.width(10.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = cs.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -653,12 +540,16 @@ private fun ToolWorkspaceDialog(
 private fun EditorialSelectPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(10.dp),
         color = if (selected) cs.primaryContainer else cs.surface,
         border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
-        modifier = Modifier.height(48.dp)
+        modifier = Modifier
+            .height(48.dp)
+            .hoverInteractive(interaction, cornerRadius = 10.dp, hoverBorderColor = cs.primary)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
             Text(

@@ -3,6 +3,7 @@ package com.example.ui.components
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.util.LruCache
 import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
@@ -438,8 +439,12 @@ private fun CleanScrubBar(
     }
 }
 
+private val thumbnailCache = object : LruCache<String, Bitmap>(12 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+}
+
 /**
- * Lightweight cached video frame thumbnail loader using MediaMetadataRetriever.
+ * Lightweight cached video frame thumbnail loader using MediaMetadataRetriever + LruCache.
  */
 @Composable
 fun VideoFrameThumbnail(
@@ -449,18 +454,21 @@ fun VideoFrameThumbnail(
     fallback: @Composable () -> Unit
 ) {
     val ctx = LocalContext.current
-    var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
+    val cacheKey = remember(uri) { uri.toString() }
+    var bitmap by remember(cacheKey) { mutableStateOf(thumbnailCache.get(cacheKey)) }
 
-    LaunchedEffect(uri) {
-        bitmap = withContext(Dispatchers.IO) {
+    LaunchedEffect(cacheKey) {
+        if (bitmap != null) return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) {
+            thumbnailCache.get(cacheKey)?.let { return@withContext it }
             val retriever = MediaMetadataRetriever()
             try {
                 retriever.setDataSource(ctx, uri)
                 retriever.getFrameAtTime(200_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                     ?.let { src ->
-                        val maxSide = 480
+                        val maxSide = 400
                         val ratio = minOf(maxSide.toFloat() / src.width, maxSide.toFloat() / src.height, 1f)
-                        if (ratio < 1f) {
+                        val scaled = if (ratio < 1f) {
                             Bitmap.createScaledBitmap(
                                 src,
                                 (src.width * ratio).toInt().coerceAtLeast(1),
@@ -468,6 +476,8 @@ fun VideoFrameThumbnail(
                                 true
                             ).also { if (it !== src) src.recycle() }
                         } else src
+                        thumbnailCache.put(cacheKey, scaled)
+                        scaled
                     }
             } catch (_: Exception) {
                 null
@@ -475,6 +485,7 @@ fun VideoFrameThumbnail(
                 runCatching { retriever.release() }
             }
         }
+        bitmap = loaded
     }
 
     val loaded = bitmap

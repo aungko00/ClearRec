@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -335,8 +337,10 @@ fun AppUpdateDialog(
                         }
 
                         // Primary full-width pill button
+                        val dlInteraction = remember { MutableInteractionSource() }
                         Button(
                             onClick = { onDownloadInstall(info) },
+                            interactionSource = dlInteraction,
                             shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = cs.primaryContainer,
@@ -346,6 +350,7 @@ fun AppUpdateDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
+                                .hoverInteractive(dlInteraction, cornerRadius = 25.dp, hoverBorderColor = cs.primary)
                                 .testTag("update_download_install_button")
                         ) {
                             Icon(
@@ -365,13 +370,16 @@ fun AppUpdateDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            val skipInteraction = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = { onSkipVersion(info.versionCode) },
+                                interactionSource = skipInteraction,
                                 shape = RoundedCornerShape(50),
                                 border = BorderStroke(1.dp, extra.borderSubtle),
                                 modifier = Modifier
                                     .weight(1.35f)
                                     .height(48.dp)
+                                    .hoverInteractive(skipInteraction, cornerRadius = 24.dp, hoverBorderColor = cs.secondary)
                                     .testTag("update_skip_version_button")
                             ) {
                                 Icon(
@@ -387,13 +395,16 @@ fun AppUpdateDialog(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            val laterInteraction = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = onDismiss,
+                                interactionSource = laterInteraction,
                                 shape = RoundedCornerShape(50),
                                 border = BorderStroke(1.dp, extra.borderSubtle),
                                 modifier = Modifier
                                     .weight(0.9f)
                                     .height(48.dp)
+                                    .hoverInteractive(laterInteraction, cornerRadius = 24.dp, hoverBorderColor = cs.secondary)
                                     .testTag("update_later_button")
                             ) {
                                 Text(
