@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.ColorDrawable
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -14,6 +15,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.example.data.AudioSourceMode
 import com.example.ui.ClearRecRoot
 import com.example.update.UpdateNotificationHelper
@@ -48,8 +50,14 @@ class MainActivity : ComponentActivity() {
     private var pendingCaptureAfterPermission = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val savedTheme = (application as ClearRecApp).initialConfig.themeMode
+        window.setBackgroundDrawable(ColorDrawable(savedTheme.backgroundArgb))
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !savedTheme.isDarkTheme
+            isAppearanceLightNavigationBars = !savedTheme.isDarkTheme
+        }
 
         setContent {
             ClearRecRoot(

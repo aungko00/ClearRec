@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
 import android.app.Activity
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -11,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -227,7 +229,20 @@ enum class ThemeMode {
     OCEAN_BLUE,
     SOFT_SAGE,
     LIGHT_MINT,
-    DARK_MINT
+    DARK_MINT;
+
+    val isDarkTheme: Boolean
+        get() = this == DARK || this == DARK_MINT
+
+    val backgroundArgb: Int
+        get() = when (this) {
+            LIGHT -> StudioBgLight.toArgb()
+            DARK -> StudioBgDark.toArgb()
+            OCEAN_BLUE -> OceanBg.toArgb()
+            SOFT_SAGE -> SageBg.toArgb()
+            LIGHT_MINT -> MintBg.toArgb()
+            DARK_MINT -> DarkMintBg.toArgb()
+        }
 }
 
 @Composable
@@ -235,7 +250,7 @@ fun ClearRecTheme(
     themeMode: ThemeMode = ThemeMode.LIGHT,
     content: @Composable () -> Unit
 ) {
-    val isDark = themeMode == ThemeMode.DARK || themeMode == ThemeMode.DARK_MINT
+    val isDark = themeMode.isDarkTheme
 
     val colorScheme = when (themeMode) {
         ThemeMode.LIGHT -> ClearRecLightColorScheme
@@ -296,6 +311,7 @@ fun ClearRecTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
+                window.setBackgroundDrawable(ColorDrawable(themeMode.backgroundArgb))
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = !isDark
                     isAppearanceLightNavigationBars = !isDark

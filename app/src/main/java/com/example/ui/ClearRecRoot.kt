@@ -39,12 +39,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -115,6 +118,15 @@ fun ClearRecRoot(
     }
 
     var currentTab by rememberSaveable { mutableIntStateOf(0) }
+    var visitedTabs by remember { mutableStateOf(setOf(0)) }
+    val selectTab: (Int) -> Unit = remember {
+        { idx ->
+            if (idx !in visitedTabs) {
+                visitedTabs = visitedTabs + idx
+            }
+            currentTab = idx
+        }
+    }
     var pendingToolUri by remember { mutableStateOf<Uri?>(null) }
     var pendingToolType by remember { mutableStateOf<ToolType?>(null) }
     var showExitDialog by remember { mutableStateOf(false) }
@@ -200,155 +212,176 @@ fun ClearRecRoot(
                 val useRail = maxWidth >= 600.dp
 
                 val contentBlock: @Composable (Modifier) -> Unit = { mod ->
-                    when (currentTab) {
-                        0 -> RecordScreen(
-                            config = config,
-                            sessionState = sessionState,
-                            storageFreeBytes = storageFree,
-                            onStartClick = onRequestScreenCapture,
-                            onCancelCountdown = viewModel::cancelCountdown,
-                            onPauseResume = { viewModel.sendServiceAction(RecordingService.ACTION_PAUSE_RESUME) },
-                            onStop = { viewModel.sendServiceAction(RecordingService.ACTION_STOP) },
-                            onSnapshot = { viewModel.sendServiceAction(RecordingService.ACTION_SNAPSHOT) },
-                            onToggleBrushLive = { viewModel.sendServiceAction(RecordingService.ACTION_TOGGLE_BRUSH) },
-                            onToggleFacecamLive = { viewModel.sendServiceAction(RecordingService.ACTION_TOGGLE_FACECAM) },
-                            onPresetSelected = viewModel::applyPreset,
-                            onCycleAudio = {
-                                val modes = AudioSourceMode.entries
-                                val next = modes[(modes.indexOf(config.audioSource) + 1) % modes.size]
-                                viewModel.setAudioSource(next)
-                            },
-                            onToggleFloating = { viewModel.setFloatingEnabled(!config.floatingEnabled) },
-                            onToggleFacecam = { viewModel.setFacecamEnabled(!config.facecamEnabled) },
-                            onToggleBrush = { viewModel.setBrushEnabled(!config.brushEnabled) },
-                            onCycleCountdown = {
-                                val opts = listOf(0, 3, 5, 10)
-                                val next = opts[(opts.indexOf(config.countdownSec).coerceAtLeast(0) + 1) % opts.size]
-                                viewModel.setCountdown(next)
-                            },
-                            onToggleWatermark = {},
-                            onToggleThemeQuick = {
-                                val modes = ThemeMode.entries
-                                val next = modes[(modes.indexOf(config.themeMode) + 1) % modes.size]
-                                viewModel.setThemeMode(next)
-                            },
-                            onOpenLibrary = { currentTab = 1 },
-                            onDismissBanner = viewModel::clearCompletedBanner,
-                            modifier = mod
-                        )
-                        1 -> LibraryScreen(
-                            allMedia = allMedia,
-                            filter = libraryFilter,
-                            showTrash = showTrash,
-                            searchQuery = searchQuery,
-                            sortOrder = sortOrder,
-                            isGridView = isGridView,
-                            onFilterSelected = viewModel::setLibraryFilter,
-                            onOpenTrash = viewModel::openTrash,
-                            onSearchChanged = viewModel::setSearchQuery,
-                            onSortChanged = viewModel::setSortOrder,
-                            onToggleGrid = viewModel::toggleGridView,
-                            onToggleFavorite = viewModel::toggleFavorite,
-                            onMoveToTrash = { items ->
-                                viewModel.moveToTrash(items)
-                                Toast.makeText(
-                                    localizedContext,
-                                    localizedContext.getString(R.string.library_moved_trash),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            },
-                            onRestore = viewModel::restoreFromTrash,
-                            onDeleteForever = { items ->
-                                viewModel.deleteForever(items)
-                                Toast.makeText(
-                                    localizedContext,
-                                    localizedContext.getString(R.string.library_deleted),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            },
-                            onEmptyTrash = {
-                                viewModel.emptyTrash()
-                                Toast.makeText(
-                                    localizedContext,
-                                    localizedContext.getString(R.string.library_deleted),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            },
-                            onRename = viewModel::renameItem,
-                            onShare = { viewModel.shareItem(it, localizedContext.getString(R.string.library_share)) },
-                            onShareMultiple = { viewModel.shareMultiple(it, localizedContext.getString(R.string.library_share)) },
-                            onOpenInTool = { item, tool ->
-                                pendingToolUri = item.uri
-                                pendingToolType = tool
-                                currentTab = 2
-                            },
-                            modifier = mod
-                        )
-                        2 -> ToolsScreen(
-                            mediaProcessor = viewModel.mediaProcessor,
-                            toolJob = toolJob,
-                            preselectedUri = pendingToolUri,
-                            preselectedTool = pendingToolType,
-                            onConsumePreselection = {
-                                pendingToolUri = null
-                                pendingToolType = null
-                            },
-                            onRunTrim = viewModel::runTrim,
-                            onRunGif = viewModel::runGif,
-                            onRunCompress = viewModel::runCompress,
-                            onRunExtractAudio = viewModel::runExtractAudio,
-                            onRunExtractFrame = viewModel::runExtractFrame,
-                            onCancelJob = viewModel::cancelToolJob,
-                            onClearJob = viewModel::clearToolJob,
-                            onShareUri = { uri, mime ->
-                                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                    type = mime
-                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    Layout(
+                        modifier = mod,
+                        content = {
+                            visitedTabs.forEach { tabIdx ->
+                                key(tabIdx) {
+                                    Box(modifier = Modifier.layoutId(tabIdx)) {
+                                        val isActive = tabIdx == currentTab
+                                        when (tabIdx) {
+                                            0 -> RecordScreen(
+                                                config = config,
+                                                sessionState = sessionState,
+                                                storageFreeBytes = storageFree,
+                                                isActive = isActive,
+                                                onStartClick = onRequestScreenCapture,
+                                                onCancelCountdown = viewModel::cancelCountdown,
+                                                onPauseResume = { viewModel.sendServiceAction(RecordingService.ACTION_PAUSE_RESUME) },
+                                                onStop = { viewModel.sendServiceAction(RecordingService.ACTION_STOP) },
+                                                onSnapshot = { viewModel.sendServiceAction(RecordingService.ACTION_SNAPSHOT) },
+                                                onToggleBrushLive = { viewModel.sendServiceAction(RecordingService.ACTION_TOGGLE_BRUSH) },
+                                                onToggleFacecamLive = { viewModel.sendServiceAction(RecordingService.ACTION_TOGGLE_FACECAM) },
+                                                onPresetSelected = viewModel::applyPreset,
+                                                onCycleAudio = {
+                                                    val modes = AudioSourceMode.entries
+                                                    val next = modes[(modes.indexOf(config.audioSource) + 1) % modes.size]
+                                                    viewModel.setAudioSource(next)
+                                                },
+                                                onToggleFloating = { viewModel.setFloatingEnabled(!config.floatingEnabled) },
+                                                onToggleFacecam = { viewModel.setFacecamEnabled(!config.facecamEnabled) },
+                                                onToggleBrush = { viewModel.setBrushEnabled(!config.brushEnabled) },
+                                                onCycleCountdown = {
+                                                    val opts = listOf(0, 3, 5, 10)
+                                                    val next = opts[(opts.indexOf(config.countdownSec).coerceAtLeast(0) + 1) % opts.size]
+                                                    viewModel.setCountdown(next)
+                                                },
+                                                onToggleWatermark = {},
+                                                onToggleThemeQuick = {
+                                                    val modes = ThemeMode.entries
+                                                    val next = modes[(modes.indexOf(config.themeMode) + 1) % modes.size]
+                                                    viewModel.setThemeMode(next)
+                                                },
+                                                onOpenLibrary = { selectTab(1) },
+                                                onDismissBanner = viewModel::clearCompletedBanner,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                            1 -> LibraryScreen(
+                                                allMedia = allMedia,
+                                                filter = libraryFilter,
+                                                showTrash = showTrash,
+                                                searchQuery = searchQuery,
+                                                sortOrder = sortOrder,
+                                                isGridView = isGridView,
+                                                isActive = isActive,
+                                                onFilterSelected = viewModel::setLibraryFilter,
+                                                onOpenTrash = viewModel::openTrash,
+                                                onSearchChanged = viewModel::setSearchQuery,
+                                                onSortChanged = viewModel::setSortOrder,
+                                                onToggleGrid = viewModel::toggleGridView,
+                                                onToggleFavorite = viewModel::toggleFavorite,
+                                                onMoveToTrash = { items ->
+                                                    viewModel.moveToTrash(items)
+                                                    Toast.makeText(
+                                                        localizedContext,
+                                                        localizedContext.getString(R.string.library_moved_trash),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                },
+                                                onRestore = viewModel::restoreFromTrash,
+                                                onDeleteForever = { items ->
+                                                    viewModel.deleteForever(items)
+                                                    Toast.makeText(
+                                                        localizedContext,
+                                                        localizedContext.getString(R.string.library_deleted),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                },
+                                                onEmptyTrash = {
+                                                    viewModel.emptyTrash()
+                                                    Toast.makeText(
+                                                        localizedContext,
+                                                        localizedContext.getString(R.string.library_deleted),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                },
+                                                onRename = viewModel::renameItem,
+                                                onShare = { viewModel.shareItem(it, localizedContext.getString(R.string.library_share)) },
+                                                onShareMultiple = { viewModel.shareMultiple(it, localizedContext.getString(R.string.library_share)) },
+                                                onOpenInTool = { item, tool ->
+                                                    pendingToolUri = item.uri
+                                                    pendingToolType = tool
+                                                    selectTab(2)
+                                                },
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                            2 -> ToolsScreen(
+                                                mediaProcessor = viewModel.mediaProcessor,
+                                                toolJob = toolJob,
+                                                preselectedUri = pendingToolUri,
+                                                preselectedTool = pendingToolType,
+                                                onConsumePreselection = {
+                                                    pendingToolUri = null
+                                                    pendingToolType = null
+                                                },
+                                                onRunTrim = viewModel::runTrim,
+                                                onRunGif = viewModel::runGif,
+                                                onRunCompress = viewModel::runCompress,
+                                                onRunExtractAudio = viewModel::runExtractAudio,
+                                                onRunExtractFrame = viewModel::runExtractFrame,
+                                                onCancelJob = viewModel::cancelToolJob,
+                                                onClearJob = viewModel::clearToolJob,
+                                                onShareUri = { uri, mime ->
+                                                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                        type = mime
+                                                        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                    }
+                                                    localizedContext.safeStartActivity(
+                                                        android.content.Intent.createChooser(
+                                                            shareIntent,
+                                                            localizedContext.getString(R.string.library_share)
+                                                        )
+                                                    )
+                                                },
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                            else -> SettingsScreen(
+                                                config = config,
+                                                onSetResolution = viewModel::setResolution,
+                                                onSetFps = viewModel::setFps,
+                                                onSetBitrate = viewModel::setBitrate,
+                                                onSetUseHevc = viewModel::setUseHevc,
+                                                onSetOrientation = viewModel::setOrientation,
+                                                onSetAudioSource = viewModel::setAudioSource,
+                                                onSetAudioBitrate = viewModel::setAudioBitrate,
+                                                onSetFloatingEnabled = viewModel::setFloatingEnabled,
+                                                onSetHideFloating = viewModel::setHideFloating,
+                                                onSetFloatingOpacity = viewModel::setFloatingOpacity,
+                                                onSetShakeStop = viewModel::setShakeToStop,
+                                                onSetStopScreenOff = viewModel::setStopOnScreenOff,
+                                                onSetCountdown = viewModel::setCountdown,
+                                                onSetFacecamShape = viewModel::setFacecamShape,
+                                                onSetWatermarkText = viewModel::setWatermarkText,
+                                                onSetFilePrefix = viewModel::setFilePrefix,
+                                                onSetThemeMode = viewModel::setThemeMode,
+                                                onSetLanguageTag = viewModel::setLanguageTag,
+                                                onRequestMicPermission = onRequestMicPermission,
+                                                onRequestCamPermission = onRequestCamPermission,
+                                                onRequestNotifPermission = onRequestNotifPermission,
+                                                updateState = updateState,
+                                                onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
+                                                onDownloadInstallUpdate = viewModel::downloadAndInstallUpdate,
+                                                onCancelUpdateDownload = viewModel::cancelUpdateDownload,
+                                                onSkipUpdateVersion = viewModel::skipUpdateVersion,
+                                                onInstallDownloadedApk = viewModel::installDownloadedApk,
+                                                onResetUpdateState = viewModel::resetUpdateState,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                    }
                                 }
-                                localizedContext.safeStartActivity(
-                                    android.content.Intent.createChooser(
-                                        shareIntent,
-                                        localizedContext.getString(R.string.library_share)
-                                    )
-                                )
-                            },
-                            modifier = mod
-                        )
-                        else -> SettingsScreen(
-                            config = config,
-                            onSetResolution = viewModel::setResolution,
-                            onSetFps = viewModel::setFps,
-                            onSetBitrate = viewModel::setBitrate,
-                            onSetUseHevc = viewModel::setUseHevc,
-                            onSetOrientation = viewModel::setOrientation,
-                            onSetAudioSource = viewModel::setAudioSource,
-                            onSetAudioBitrate = viewModel::setAudioBitrate,
-                            onSetFloatingEnabled = viewModel::setFloatingEnabled,
-                            onSetHideFloating = viewModel::setHideFloating,
-                            onSetFloatingOpacity = viewModel::setFloatingOpacity,
-                            onSetShakeStop = viewModel::setShakeToStop,
-                            onSetStopScreenOff = viewModel::setStopOnScreenOff,
-                            onSetCountdown = viewModel::setCountdown,
-                            onSetFacecamShape = viewModel::setFacecamShape,
-                            onSetWatermarkText = viewModel::setWatermarkText,
-                            onSetFilePrefix = viewModel::setFilePrefix,
-                            onSetThemeMode = viewModel::setThemeMode,
-                            onSetLanguageTag = viewModel::setLanguageTag,
-                            onRequestMicPermission = onRequestMicPermission,
-                            onRequestCamPermission = onRequestCamPermission,
-                            onRequestNotifPermission = onRequestNotifPermission,
-                            updateState = updateState,
-                            onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
-                            onDownloadInstallUpdate = viewModel::downloadAndInstallUpdate,
-                            onCancelUpdateDownload = viewModel::cancelUpdateDownload,
-                            onSkipUpdateVersion = viewModel::skipUpdateVersion,
-                            onInstallDownloadedApk = viewModel::installDownloadedApk,
-                            onResetUpdateState = viewModel::resetUpdateState,
-                            modifier = mod
-                        )
+                            }
+                        }
+                    ) { measurables, constraints ->
+                        val activeMeasurable = measurables.firstOrNull { it.layoutId == currentTab }
+                        val placeable = activeMeasurable?.measure(constraints)
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable?.place(0, 0)
+                        }
                     }
                 }
+                // Unused legacy branch placeholder removed
 
                 if (useRail) {
                     Scaffold(
@@ -365,7 +398,7 @@ fun ClearRecRoot(
                                     val selected = currentTab == tab.index
                                     NavigationRailItem(
                                         selected = selected,
-                                        onClick = { currentTab = tab.index },
+                                        onClick = { selectTab(tab.index) },
                                         icon = {
                                             BadgedBox(
                                                 badge = {
@@ -402,7 +435,7 @@ fun ClearRecRoot(
                                     val selected = currentTab == tab.index
                                     NavigationBarItem(
                                         selected = selected,
-                                        onClick = { currentTab = tab.index },
+                                        onClick = { selectTab(tab.index) },
                                         icon = {
                                             BadgedBox(
                                                 badge = {

@@ -315,13 +315,13 @@ class FloatingControlManager(
                 iconTint = Color.WHITE
             ) { onStop() }
 
-            // Snapshot — exact RecordScreen Icons.Rounded.CameraAlt
+            // Snapshot — exact RecordScreen Icons.Rounded.CameraAlt in vibrant green
             addSquareIconBtn(
                 iconRes = R.drawable.ic_flt_snapshot,
                 contentDesc = context.getString(R.string.studio_snapshot),
-                bgColor = Color.parseColor("#252D3D"),
-                iconTint = Color.parseColor("#38BDF8"),
-                strokeColor = Color.parseColor("#38BDF8")
+                bgColor = Color.parseColor("#0F2A20"),
+                iconTint = Color.parseColor("#34D399"),
+                strokeColor = Color.parseColor("#34D399")
             ) { onSnapshot() }
 
             // Brush — exact RecordScreen Icons.Rounded.Brush (shown ONLY when Brush is ON)

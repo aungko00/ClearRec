@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -156,104 +158,114 @@ fun SettingsScreen(
     var showPrefixDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
 
-    // Fully localized Low / Mid / High phone recommendation options
-    val resolutionOptions = listOf(
-        TierOption(
-            ResolutionOption.P480, "480p (SD)", stringResource(R.string.badge_low_light), BadgeTone.LIGHT,
-            stringResource(R.string.desc_res_480)
-        ),
-        TierOption(
-            ResolutionOption.P720, "720p (HD)", stringResource(R.string.badge_rec_low_mid), BadgeTone.RECOMMENDED,
-            stringResource(R.string.desc_res_720)
-        ),
-        TierOption(
-            ResolutionOption.P1080, "1080p (Full HD)", stringResource(R.string.badge_rec_mid_high), BadgeTone.BALANCED,
-            stringResource(R.string.desc_res_1080)
-        ),
-        TierOption(
-            ResolutionOption.P1440, "1440p (2K)", stringResource(R.string.badge_pro_high), BadgeTone.PRO,
-            stringResource(R.string.desc_res_1440)
+    // Memoized localized Low / Mid / High phone recommendation options (rebuilt only when language changes)
+    val resolutionOptions = remember(ctx) {
+        listOf(
+            TierOption(ResolutionOption.P480, "480p (SD)", ctx.getString(R.string.badge_low_light), BadgeTone.LIGHT, ctx.getString(R.string.desc_res_480)),
+            TierOption(ResolutionOption.P720, "720p (HD)", ctx.getString(R.string.badge_rec_low_mid), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_res_720)),
+            TierOption(ResolutionOption.P1080, "1080p (Full HD)", ctx.getString(R.string.badge_rec_mid_high), BadgeTone.BALANCED, ctx.getString(R.string.desc_res_1080)),
+            TierOption(ResolutionOption.P1440, "1440p (2K)", ctx.getString(R.string.badge_pro_high), BadgeTone.PRO, ctx.getString(R.string.desc_res_1440))
         )
-    )
+    }
 
-    val fpsOptions = listOf(
-        TierOption(24, "24 FPS", stringResource(R.string.badge_low_battery), BadgeTone.LIGHT, stringResource(R.string.desc_fps_24)),
-        TierOption(30, "30 FPS", stringResource(R.string.badge_rec_low_mid), BadgeTone.RECOMMENDED, stringResource(R.string.desc_fps_30)),
-        TierOption(60, "60 FPS", stringResource(R.string.badge_bal_mid_high), BadgeTone.BALANCED, stringResource(R.string.desc_fps_60)),
-        TierOption(90, "90 FPS", stringResource(R.string.badge_pro_high), BadgeTone.PRO, stringResource(R.string.desc_fps_90)),
-        TierOption(120, "120 FPS", stringResource(R.string.badge_ultra_flagship), BadgeTone.PRO, stringResource(R.string.desc_fps_120))
-    )
+    val fpsOptions = remember(ctx) {
+        listOf(
+            TierOption(24, "24 FPS", ctx.getString(R.string.badge_low_battery), BadgeTone.LIGHT, ctx.getString(R.string.desc_fps_24)),
+            TierOption(30, "30 FPS", ctx.getString(R.string.badge_rec_low_mid), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_fps_30)),
+            TierOption(60, "60 FPS", ctx.getString(R.string.badge_bal_mid_high), BadgeTone.BALANCED, ctx.getString(R.string.desc_fps_60)),
+            TierOption(90, "90 FPS", ctx.getString(R.string.badge_pro_high), BadgeTone.PRO, ctx.getString(R.string.desc_fps_90)),
+            TierOption(120, "120 FPS", ctx.getString(R.string.badge_ultra_flagship), BadgeTone.PRO, ctx.getString(R.string.desc_fps_120))
+        )
+    }
 
-    val bitrateOptions = listOf(
-        TierOption(2, "2 Mbps", stringResource(R.string.badge_low_tiny), BadgeTone.LIGHT, stringResource(R.string.desc_br_2)),
-        TierOption(4, "4 Mbps", stringResource(R.string.badge_rec_low), BadgeTone.RECOMMENDED, stringResource(R.string.desc_br_4)),
-        TierOption(8, "8 Mbps", stringResource(R.string.badge_rec_mid), BadgeTone.RECOMMENDED, stringResource(R.string.desc_br_8)),
-        TierOption(12, "12 Mbps", stringResource(R.string.badge_bal_mid_high), BadgeTone.BALANCED, stringResource(R.string.desc_br_12)),
-        TierOption(16, "16 Mbps", stringResource(R.string.badge_pro_high), BadgeTone.PRO, stringResource(R.string.desc_br_16)),
-        TierOption(24, "24 Mbps", stringResource(R.string.badge_ultra_flagship), BadgeTone.PRO, stringResource(R.string.desc_br_24))
-    )
+    val bitrateOptions = remember(ctx) {
+        listOf(
+            TierOption(2, "2 Mbps", ctx.getString(R.string.badge_low_tiny), BadgeTone.LIGHT, ctx.getString(R.string.desc_br_2)),
+            TierOption(4, "4 Mbps", ctx.getString(R.string.badge_rec_low), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_br_4)),
+            TierOption(8, "8 Mbps", ctx.getString(R.string.badge_rec_mid), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_br_8)),
+            TierOption(12, "12 Mbps", ctx.getString(R.string.badge_bal_mid_high), BadgeTone.BALANCED, ctx.getString(R.string.desc_br_12)),
+            TierOption(16, "16 Mbps", ctx.getString(R.string.badge_pro_high), BadgeTone.PRO, ctx.getString(R.string.desc_br_16)),
+            TierOption(24, "24 Mbps", ctx.getString(R.string.badge_ultra_flagship), BadgeTone.PRO, ctx.getString(R.string.desc_br_24))
+        )
+    }
 
-    val codecOptions = listOf(
-        TierOption(false, "H.264 (AVC)", stringResource(R.string.badge_rec_all), BadgeTone.RECOMMENDED, stringResource(R.string.desc_codec_h264)),
-        TierOption(true, "HEVC (H.265)", stringResource(R.string.badge_pro_mid_high), BadgeTone.PRO, stringResource(R.string.desc_codec_hevc))
-    )
+    val codecOptions = remember(ctx) {
+        listOf(
+            TierOption(false, "H.264 (AVC)", ctx.getString(R.string.badge_rec_all), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_codec_h264)),
+            TierOption(true, "HEVC (H.265)", ctx.getString(R.string.badge_pro_mid_high), BadgeTone.PRO, ctx.getString(R.string.desc_codec_hevc))
+        )
+    }
 
-    val orientationOptions = listOf(
-        TierOption(OrientationMode.AUTO, stringResource(R.string.settings_orientation_auto), stringResource(R.string.badge_rec), BadgeTone.RECOMMENDED, stringResource(R.string.desc_ori_auto)),
-        TierOption(OrientationMode.PORTRAIT, stringResource(R.string.settings_orientation_portrait), stringResource(R.string.badge_social_reels), BadgeTone.BALANCED, stringResource(R.string.desc_ori_portrait)),
-        TierOption(OrientationMode.LANDSCAPE, stringResource(R.string.settings_orientation_landscape), stringResource(R.string.badge_gaming_wide), BadgeTone.PRO, stringResource(R.string.desc_ori_landscape))
-    )
+    val orientationOptions = remember(ctx) {
+        listOf(
+            TierOption(OrientationMode.AUTO, ctx.getString(R.string.settings_orientation_auto), ctx.getString(R.string.badge_rec), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_ori_auto)),
+            TierOption(OrientationMode.PORTRAIT, ctx.getString(R.string.settings_orientation_portrait), ctx.getString(R.string.badge_social_reels), BadgeTone.BALANCED, ctx.getString(R.string.desc_ori_portrait)),
+            TierOption(OrientationMode.LANDSCAPE, ctx.getString(R.string.settings_orientation_landscape), ctx.getString(R.string.badge_gaming_wide), BadgeTone.PRO, ctx.getString(R.string.desc_ori_landscape))
+        )
+    }
 
-    val audioSourceOptions = listOf(
-        TierOption(AudioSourceMode.MIC, stringResource(R.string.audio_mic), stringResource(R.string.badge_rec_all), BadgeTone.RECOMMENDED, stringResource(R.string.desc_audio_mic)),
-        TierOption(AudioSourceMode.INTERNAL_AND_MIC, stringResource(R.string.audio_internal_mic), stringResource(R.string.badge_mid_high_game), BadgeTone.BALANCED, stringResource(R.string.desc_audio_both)),
-        TierOption(AudioSourceMode.INTERNAL, stringResource(R.string.audio_internal), stringResource(R.string.badge_clean_audio), BadgeTone.BALANCED, stringResource(R.string.desc_audio_internal)),
-        TierOption(AudioSourceMode.MUTE, stringResource(R.string.audio_mute), stringResource(R.string.badge_low_silent), BadgeTone.LIGHT, stringResource(R.string.desc_audio_mute))
-    )
+    val audioSourceOptions = remember(ctx) {
+        listOf(
+            TierOption(AudioSourceMode.MIC, ctx.getString(R.string.audio_mic), ctx.getString(R.string.badge_rec_all), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_audio_mic)),
+            TierOption(AudioSourceMode.INTERNAL_AND_MIC, ctx.getString(R.string.audio_internal_mic), ctx.getString(R.string.badge_mid_high_game), BadgeTone.BALANCED, ctx.getString(R.string.desc_audio_both)),
+            TierOption(AudioSourceMode.INTERNAL, ctx.getString(R.string.audio_internal), ctx.getString(R.string.badge_clean_audio), BadgeTone.BALANCED, ctx.getString(R.string.desc_audio_internal)),
+            TierOption(AudioSourceMode.MUTE, ctx.getString(R.string.audio_mute), ctx.getString(R.string.badge_low_silent), BadgeTone.LIGHT, ctx.getString(R.string.desc_audio_mute))
+        )
+    }
 
-    val audioBitrateOptions = listOf(
-        TierOption(64, "64 kbps", stringResource(R.string.badge_low_voice), BadgeTone.LIGHT, stringResource(R.string.desc_ab_64)),
-        TierOption(128, "128 kbps", stringResource(R.string.badge_rec_all), BadgeTone.RECOMMENDED, stringResource(R.string.desc_ab_128)),
-        TierOption(192, "192 kbps", stringResource(R.string.badge_bal_mid_high), BadgeTone.BALANCED, stringResource(R.string.desc_ab_192)),
-        TierOption(256, "256 kbps", stringResource(R.string.badge_pro_studio), BadgeTone.PRO, stringResource(R.string.desc_ab_256))
-    )
+    val audioBitrateOptions = remember(ctx) {
+        listOf(
+            TierOption(64, "64 kbps", ctx.getString(R.string.badge_low_voice), BadgeTone.LIGHT, ctx.getString(R.string.desc_ab_64)),
+            TierOption(128, "128 kbps", ctx.getString(R.string.badge_rec_all), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_ab_128)),
+            TierOption(192, "192 kbps", ctx.getString(R.string.badge_bal_mid_high), BadgeTone.BALANCED, ctx.getString(R.string.desc_ab_192)),
+            TierOption(256, "256 kbps", ctx.getString(R.string.badge_pro_studio), BadgeTone.PRO, ctx.getString(R.string.desc_ab_256))
+        )
+    }
 
-    val countdownOptions = listOf(
-        TierOption(0, stringResource(R.string.state_off) + " (0s)", stringResource(R.string.badge_instant), BadgeTone.LIGHT, stringResource(R.string.desc_cd_0)),
-        TierOption(3, "3s", stringResource(R.string.badge_rec), BadgeTone.RECOMMENDED, stringResource(R.string.desc_cd_3)),
-        TierOption(5, "5s", stringResource(R.string.badge_balanced), BadgeTone.BALANCED, stringResource(R.string.desc_cd_5)),
-        TierOption(10, "10s", stringResource(R.string.badge_long_prep), BadgeTone.PRO, stringResource(R.string.desc_cd_10))
-    )
+    val countdownOptions = remember(ctx) {
+        listOf(
+            TierOption(0, ctx.getString(R.string.state_off) + " (0s)", ctx.getString(R.string.badge_instant), BadgeTone.LIGHT, ctx.getString(R.string.desc_cd_0)),
+            TierOption(3, "3s", ctx.getString(R.string.badge_rec), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_cd_3)),
+            TierOption(5, "5s", ctx.getString(R.string.badge_balanced), BadgeTone.BALANCED, ctx.getString(R.string.desc_cd_5)),
+            TierOption(10, "10s", ctx.getString(R.string.badge_long_prep), BadgeTone.PRO, ctx.getString(R.string.desc_cd_10))
+        )
+    }
 
-    val facecamShapeOptions = listOf(
-        TierOption(FacecamShape.CIRCLE, stringResource(R.string.settings_facecam_circle), stringResource(R.string.badge_rec), BadgeTone.RECOMMENDED, stringResource(R.string.desc_fc_circle)),
-        TierOption(FacecamShape.ROUNDED_SQUARE, stringResource(R.string.settings_facecam_square), stringResource(R.string.badge_wide_view), BadgeTone.BALANCED, stringResource(R.string.desc_fc_square))
-    )
+    val facecamShapeOptions = remember(ctx) {
+        listOf(
+            TierOption(FacecamShape.CIRCLE, ctx.getString(R.string.settings_facecam_circle), ctx.getString(R.string.badge_rec), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_fc_circle)),
+            TierOption(FacecamShape.ROUNDED_SQUARE, ctx.getString(R.string.settings_facecam_square), ctx.getString(R.string.badge_wide_view), BadgeTone.BALANCED, ctx.getString(R.string.desc_fc_square))
+        )
+    }
 
-    val themeOptions = listOf(
-        TierOption(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), stringResource(R.string.badge_daylight), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_light)),
-        TierOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), stringResource(R.string.badge_rec_oled), BadgeTone.PRO, stringResource(R.string.desc_theme_dark)),
-        TierOption(ThemeMode.OCEAN_BLUE, stringResource(R.string.settings_theme_ocean), stringResource(R.string.badge_ocean), BadgeTone.BALANCED, stringResource(R.string.desc_theme_ocean)),
-        TierOption(ThemeMode.SOFT_SAGE, stringResource(R.string.settings_theme_sage), stringResource(R.string.badge_sage), BadgeTone.LIGHT, stringResource(R.string.desc_theme_sage)),
-        TierOption(ThemeMode.LIGHT_MINT, stringResource(R.string.settings_theme_mint), stringResource(R.string.badge_mint), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_mint)),
-        TierOption(ThemeMode.DARK_MINT, stringResource(R.string.settings_theme_dark_mint), stringResource(R.string.badge_dark_mint), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_dark_mint))
-    )
+    val themeOptions = remember(ctx) {
+        listOf(
+            TierOption(ThemeMode.LIGHT, ctx.getString(R.string.settings_theme_light), ctx.getString(R.string.badge_daylight), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_theme_light)),
+            TierOption(ThemeMode.DARK, ctx.getString(R.string.settings_theme_dark), ctx.getString(R.string.badge_rec_oled), BadgeTone.PRO, ctx.getString(R.string.desc_theme_dark)),
+            TierOption(ThemeMode.OCEAN_BLUE, ctx.getString(R.string.settings_theme_ocean), ctx.getString(R.string.badge_ocean), BadgeTone.BALANCED, ctx.getString(R.string.desc_theme_ocean)),
+            TierOption(ThemeMode.SOFT_SAGE, ctx.getString(R.string.settings_theme_sage), ctx.getString(R.string.badge_sage), BadgeTone.LIGHT, ctx.getString(R.string.desc_theme_sage)),
+            TierOption(ThemeMode.LIGHT_MINT, ctx.getString(R.string.settings_theme_mint), ctx.getString(R.string.badge_mint), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_theme_mint)),
+            TierOption(ThemeMode.DARK_MINT, ctx.getString(R.string.settings_theme_dark_mint), ctx.getString(R.string.badge_dark_mint), BadgeTone.RECOMMENDED, ctx.getString(R.string.desc_theme_dark_mint))
+        )
+    }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
-            Text(
-                text = stringResource(R.string.nav_settings),
-                style = MaterialTheme.typography.headlineMedium,
-                color = cs.onBackground
-            )
-
-            Spacer(Modifier.height(16.dp))
+        item(key = "header") {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
+                Text(
+                    text = stringResource(R.string.nav_settings),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = cs.onBackground
+                )
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+        item(key = "appearance") {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
 
             // 1. Appearance & Language
             SectionLabel(stringResource(R.string.settings_section_appearance))
@@ -276,7 +288,10 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(18.dp))
-
+            }
+        }
+        item(key = "video") {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
             // 2. Video Engine (with Low/Mid/High recommended dropdown cards!)
             SectionLabel(stringResource(R.string.settings_section_video))
             SettingsCard {
@@ -334,7 +349,10 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(18.dp))
-
+            }
+        }
+        item(key = "audio") {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
             // 3. Audio
             SectionLabel(stringResource(R.string.settings_section_audio))
             SettingsCard {
@@ -356,7 +374,10 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(18.dp))
-
+            }
+        }
+        item(key = "controls") {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
             // 4. Floating & Controls
             SectionLabel(stringResource(R.string.settings_section_controls))
             SettingsCard {
@@ -420,7 +441,10 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(18.dp))
-
+            }
+        }
+        item(key = "storage") {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
             // 5. Storage & Permissions
             SectionLabel(stringResource(R.string.settings_section_storage))
             SettingsCard {
@@ -469,6 +493,7 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(24.dp))
+            }
         }
     }
 
@@ -548,8 +573,8 @@ private fun <T> RecommendedDropdownCard(
     ) {
         Text(
             text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = cs.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = cs.onSurface.copy(alpha = 0.80f),
             modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
         )
 
@@ -559,8 +584,8 @@ private fun <T> RecommendedDropdownCard(
             onClick = { expanded = !expanded },
             interactionSource = triggerInteraction,
             shape = RoundedCornerShape(10.dp),
-            color = cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.72f else 0.70f),
-            border = BorderStroke(1.dp, if (expanded) cs.secondary.copy(alpha = 0.8f) else extra.borderSubtle),
+            color = cs.surfaceVariant,
+            border = BorderStroke(1.2.dp, if (expanded) cs.primary else extra.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
                 .hoverInteractive(triggerInteraction, cornerRadius = 10.dp, hoverBorderColor = cs.secondary)
@@ -598,8 +623,8 @@ private fun <T> RecommendedDropdownCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = if (extra.isDark) cs.background.copy(alpha = 0.65f) else Color.White,
-                border = BorderStroke(1.dp, extra.borderSubtle),
+                color = if (extra.isDark) cs.surface else Color.White,
+                border = BorderStroke(1.2.dp, extra.borderSubtle),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -615,8 +640,11 @@ private fun <T> RecommendedDropdownCard(
                             },
                             interactionSource = optInteraction,
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) cs.secondaryContainer.copy(alpha = 0.55f) else Color.Transparent,
-                            border = if (isSelected) BorderStroke(1.dp, cs.secondary.copy(alpha = 0.5f)) else null,
+                            color = if (isSelected) cs.secondaryContainer else cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.45f else 0.35f),
+                            border = BorderStroke(
+                                if (isSelected) 1.2.dp else 0.75.dp,
+                                if (isSelected) cs.secondary else extra.borderSubtle.copy(alpha = 0.55f)
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .hoverInteractive(optInteraction, cornerRadius = 12.dp, hoverBorderColor = cs.secondary, hoverScale = 1.008f)
@@ -630,7 +658,7 @@ private fun <T> RecommendedDropdownCard(
                                     Text(
                                         text = opt.title,
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = cs.onSurface
+                                        color = if (isSelected) cs.onSecondaryContainer else cs.onSurface
                                     )
                                     if (isSelected) {
                                         Icon(
@@ -647,7 +675,7 @@ private fun <T> RecommendedDropdownCard(
                                 Text(
                                     text = opt.description,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = cs.onSurfaceVariant
+                                    color = if (isSelected) cs.onSecondaryContainer.copy(alpha = 0.90f) else cs.onSurface.copy(alpha = 0.86f)
                                 )
                             }
                         }
@@ -691,8 +719,8 @@ private fun RecommendationPill(text: String, tone: BadgeTone, modifier: Modifier
 private fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.secondary,
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
     )
 }
@@ -702,9 +730,9 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = cs.surface,
-        border = BorderStroke(1.dp, extra.borderSubtle),
+        border = BorderStroke(1.2.dp, extra.borderSubtle),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(content = content)
@@ -714,14 +742,15 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun SettingsDivider() {
     HorizontalDivider(
-        color = LocalClearRecColors.current.borderSubtle,
-        thickness = 0.75.dp,
+        color = LocalClearRecColors.current.borderSubtle.copy(alpha = 0.72f),
+        thickness = 1.dp,
         modifier = Modifier.padding(horizontal = 16.dp)
     )
 }
 
 @Composable
 private fun SwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val cs = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -729,7 +758,7 @@ private fun SwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
@@ -755,9 +784,9 @@ private fun NavRow(
             Icon(icon, contentDescription = null, tint = cs.secondary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface, modifier = Modifier.weight(1f))
         if (value.isNotEmpty()) {
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface.copy(alpha = 0.78f))
             Spacer(Modifier.width(4.dp))
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
@@ -779,7 +808,7 @@ private fun LockedInfoRow(
     ) {
         Icon(icon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.labelMedium, color = cs.primary)
     }
 }
@@ -815,8 +844,8 @@ private fun LanguageDropdownCard(
     ) {
         Text(
             text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = cs.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = cs.onSurface.copy(alpha = 0.80f),
             modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
         )
 
@@ -825,8 +854,8 @@ private fun LanguageDropdownCard(
             onClick = { expanded = !expanded },
             interactionSource = langTriggerInteraction,
             shape = RoundedCornerShape(10.dp),
-            color = cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.72f else 0.70f),
-            border = BorderStroke(1.dp, if (expanded) cs.secondary.copy(alpha = 0.8f) else extra.borderSubtle),
+            color = cs.surfaceVariant,
+            border = BorderStroke(1.2.dp, if (expanded) cs.primary else extra.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
                 .hoverInteractive(langTriggerInteraction, cornerRadius = 10.dp, hoverBorderColor = cs.secondary)
@@ -867,8 +896,8 @@ private fun LanguageDropdownCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = if (extra.isDark) cs.background.copy(alpha = 0.65f) else Color.White,
-                border = BorderStroke(1.dp, extra.borderSubtle),
+                color = if (extra.isDark) cs.surface else Color.White,
+                border = BorderStroke(1.2.dp, extra.borderSubtle),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -901,8 +930,11 @@ private fun LanguageDropdownCard(
                                 },
                                 interactionSource = langOptInteraction,
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) cs.secondaryContainer.copy(alpha = 0.55f) else Color.Transparent,
-                                border = if (isSelected) BorderStroke(1.dp, cs.secondary.copy(alpha = 0.5f)) else null,
+                                color = if (isSelected) cs.secondaryContainer else cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.45f else 0.35f),
+                                border = BorderStroke(
+                                    if (isSelected) 1.2.dp else 0.75.dp,
+                                    if (isSelected) cs.secondary else extra.borderSubtle.copy(alpha = 0.55f)
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .hoverInteractive(langOptInteraction, cornerRadius = 12.dp, hoverBorderColor = cs.secondary, hoverScale = 1.008f)
@@ -919,12 +951,12 @@ private fun LanguageDropdownCard(
                                         Text(
                                             text = lang.nativeName,
                                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = cs.onSurface
+                                            color = if (isSelected) cs.onSecondaryContainer else cs.onSurface
                                         )
                                         Text(
                                             text = lang.englishName,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = cs.onSurfaceVariant
+                                            color = if (isSelected) cs.onSecondaryContainer.copy(alpha = 0.85f) else cs.onSurface.copy(alpha = 0.80f)
                                         )
                                     }
                                     if (isSelected) {

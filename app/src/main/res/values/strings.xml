@@ -74,6 +74,8 @@
     <string name="library_deleted">Deleted</string>
     <string name="library_save_changes">Save</string>
     <string name="library_clear_trash">Empty Trash</string>
+    <string name="library_trash_auto_delete">Items in Trash are permanently deleted after 30 days</string>
+    <string name="library_trash_days_left">%1$dd left</string>
     <string name="library_details">Details</string>
 
     <!-- Tools -->

@@ -109,6 +109,7 @@ fun RecordScreen(
     onToggleThemeQuick: () -> Unit,
     onOpenLibrary: () -> Unit,
     onDismissBanner: () -> Unit,
+    isActive: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val extra = LocalClearRecColors.current
@@ -117,43 +118,32 @@ fun RecordScreen(
     val isPaused = (sessionState as? RecordingSessionState.Recording)?.isPaused == true
     val isCountdown = sessionState is RecordingSessionState.Countdown
 
-    val pulseTransition = rememberInfiniteTransition(label = "recordPulse")
-    val haloScaleState = pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "haloScale"
-    )
-    val haloAlphaState = pulseTransition.animateFloat(
-        initialValue = 0.28f,
-        targetValue = 0.08f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "haloAlpha"
-    )
-    val dotScaleState = pulseTransition.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.22f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dotScale"
-    )
-    val dotAlphaState = pulseTransition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dotAlpha"
-    )
+    val haloScaleState: State<Float>?
+    val haloAlphaState: State<Float>?
+    if (isActive && !isCountdown) {
+        val pulseTransition = rememberInfiniteTransition(label = "recordPulse")
+        haloScaleState = pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.18f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1150, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "haloScale"
+        )
+        haloAlphaState = pulseTransition.animateFloat(
+            initialValue = 0.28f,
+            targetValue = 0.08f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1150, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "haloAlpha"
+        )
+    } else {
+        haloScaleState = null
+        haloAlphaState = null
+    }
 
     Column(
         modifier = modifier
@@ -478,7 +468,7 @@ fun RecordScreen(
                                         .graphicsLayer {
                                             scaleX = 1.02f
                                             scaleY = 1.02f
-                                            alpha = haloAlphaState.value * 0.65f
+                                            alpha = (haloAlphaState?.value ?: 0.20f) * 0.65f
                                         }
                                         .clip(CircleShape)
                                         .background(cs.primary)
@@ -487,10 +477,10 @@ fun RecordScreen(
                                     modifier = Modifier
                                         .size(86.dp)
                                         .graphicsLayer {
-                                            val s = haloScaleState.value * 0.96f
+                                            val s = (haloScaleState?.value ?: 1.0f) * 0.96f
                                             scaleX = s
                                             scaleY = s
-                                            alpha = haloAlphaState.value * 0.42f
+                                            alpha = (haloAlphaState?.value ?: 0.20f) * 0.42f
                                         }
                                         .clip(CircleShape)
                                         .background(cs.primary)
@@ -613,8 +603,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_audio),
                         subtitle = audioLabel,
                         active = config.audioSource != AudioSourceMode.MUTE,
-                        dotScaleState = dotScaleState,
-                        dotAlphaState = dotAlphaState,
+                        dotScaleState = haloScaleState,
+                        dotAlphaState = haloAlphaState,
                         onClick = onCycleAudio,
                         modifier = Modifier
                             .weight(1f)
@@ -625,8 +615,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_floating),
                         subtitle = if (config.floatingEnabled) stateOn else stateOff,
                         active = config.floatingEnabled,
-                        dotScaleState = dotScaleState,
-                        dotAlphaState = dotAlphaState,
+                        dotScaleState = haloScaleState,
+                        dotAlphaState = haloAlphaState,
                         onClick = onToggleFloating,
                         modifier = Modifier
                             .weight(1f)
@@ -637,8 +627,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_facecam),
                         subtitle = if (config.facecamEnabled) stateOn else stateOff,
                         active = config.facecamEnabled,
-                        dotScaleState = dotScaleState,
-                        dotAlphaState = dotAlphaState,
+                        dotScaleState = haloScaleState,
+                        dotAlphaState = haloAlphaState,
                         onClick = onToggleFacecam,
                         modifier = Modifier
                             .weight(1f)
@@ -654,8 +644,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_brush),
                         subtitle = if (config.brushEnabled) stateOn else stateOff,
                         active = config.brushEnabled,
-                        dotScaleState = dotScaleState,
-                        dotAlphaState = dotAlphaState,
+                        dotScaleState = haloScaleState,
+                        dotAlphaState = haloAlphaState,
                         onClick = onToggleBrush,
                         modifier = Modifier
                             .weight(1f)
@@ -666,8 +656,8 @@ fun RecordScreen(
                         title = stringResource(R.string.studio_countdown),
                         subtitle = if (config.countdownSec == 0) stateOff else "${config.countdownSec}s",
                         active = config.countdownSec > 0,
-                        dotScaleState = dotScaleState,
-                        dotAlphaState = dotAlphaState,
+                        dotScaleState = haloScaleState,
+                        dotAlphaState = haloAlphaState,
                         onClick = onCycleCountdown,
                         modifier = Modifier
                             .weight(1f)
@@ -679,8 +669,8 @@ fun RecordScreen(
                         subtitle = stringResource(R.string.state_on_locked),
                         active = true,
                         locked = true,
-                        dotScaleState = dotScaleState,
-                        dotAlphaState = dotAlphaState,
+                        dotScaleState = haloScaleState,
+                        dotAlphaState = haloAlphaState,
                         onClick = onToggleWatermark,
                         modifier = Modifier
                             .weight(1f)
@@ -787,10 +777,12 @@ private fun QuickControlTile(
                             .size(7.dp)
                             .graphicsLayer {
                                 if (active && dotScaleState != null && dotAlphaState != null) {
+                                    // Map haloScale (1.0..1.18) smoothly to dot scale (0.90..1.18) & opacity
                                     val s = dotScaleState.value
-                                    scaleX = s
-                                    scaleY = s
-                                    alpha = dotAlphaState.value
+                                    val t = ((s - 1f) / 0.18f).coerceIn(0f, 1f)
+                                    scaleX = 0.90f + 0.28f * t
+                                    scaleY = 0.90f + 0.28f * t
+                                    alpha = 0.50f + 0.50f * t
                                 } else {
                                     scaleX = 1f
                                     scaleY = 1f

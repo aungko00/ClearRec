@@ -12,6 +12,7 @@ import com.example.data.AudioSourceMode
 import com.example.data.FacecamShape
 import com.example.data.MediaItem
 import com.example.data.MediaKind
+import com.example.data.MediaMetadataRepository
 import com.example.data.OrientationMode
 import com.example.data.QualityPreset
 import com.example.data.RecordingConfig
@@ -28,6 +29,7 @@ import com.example.util.AppUpdateManager
 import com.example.util.LocaleHelper
 import com.example.util.UpdateInfo
 import com.example.util.UpdateState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class ClearRecViewModel(application: Application) : AndroidViewModel(application) {
@@ -49,13 +52,15 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     val mediaProcessor = app.mediaProcessor
 
     val config: StateFlow<RecordingConfig> = settingsStore.configFlow
-        .stateIn(viewModelScope, SharingStarted.Eagerly, RecordingConfig())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, app.initialConfig)
 
     val sessionState: StateFlow<RecordingSessionState> = RecordingStateHolder.sessionState
 
     private val _rawMedia = MutableStateFlow<List<MediaItem>>(emptyList())
-    private val _storageFreeBytes = MutableStateFlow(mediaStoreRepo.getAvailableStorageBytes())
+    private val _storageFreeBytes = MutableStateFlow(0L)
     val storageFreeBytes: StateFlow<Long> = _storageFreeBytes.asStateFlow()
+    private var lastMediaRefreshMs = 0L
+    private var lastTrashPurgeMs = 0L
 
     val allMedia: StateFlow<List<MediaItem>> = combine(
         _rawMedia,
@@ -100,19 +105,39 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     private var hasShownAutoPromptForCode = 0
 
     init {
-        refreshMedia()
+        refreshMedia(force = true)
         viewModelScope.launch {
             RecordingStateHolder.mediaRefreshSignal.collect {
-                if (it > 0L) refreshMedia()
+                if (it > 0L) refreshMedia(force = true)
             }
         }
         checkForUpdates(silent = true)
     }
 
-    fun refreshMedia() {
+    fun refreshMedia(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastMediaRefreshMs < 1500L) return
+        lastMediaRefreshMs = now
         viewModelScope.launch {
-            _storageFreeBytes.value = mediaStoreRepo.getAvailableStorageBytes()
+            val shouldPurge = now - lastTrashPurgeMs > 60_000L
+            if (shouldPurge) {
+                lastTrashPurgeMs = now
+                purgeExpiredTrash(now)
+            }
+            val freeBytes = withContext(Dispatchers.IO) { mediaStoreRepo.getAvailableStorageBytes() }
+            _storageFreeBytes.value = freeBytes
             _rawMedia.value = mediaStoreRepo.loadAppMedia()
+        }
+    }
+
+    private suspend fun purgeExpiredTrash(nowMs: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
+        runCatching {
+            val cutoff = nowMs - MediaMetadataRepository.TRASH_RETENTION_MS
+            val expired = metaRepo.getExpiredTrash(cutoff)
+            expired.forEach { entity ->
+                runCatching { mediaStoreRepo.deleteMedia(Uri.parse(entity.uriString)) }
+                metaRepo.removeMetadata(entity.uriString)
+            }
         }
     }
 
@@ -470,9 +495,12 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
         val ext = item.displayName.substringAfterLast('.', "")
         val clean = newBaseName.trim().ifBlank { return }
         val finalName = if (ext.isNotBlank() && !clean.endsWith(".$ext", true)) "$clean.$ext" else clean
+        _rawMedia.value = _rawMedia.value.map { existing ->
+            if (existing.id == item.id && existing.uri == item.uri) existing.copy(displayName = finalName) else existing
+        }
         viewModelScope.launch {
             mediaStoreRepo.renameMedia(item.uri, finalName)
-            refreshMedia()
+            refreshMedia(force = true)
         }
     }
 

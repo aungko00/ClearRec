@@ -70,6 +70,8 @@
     <string name="library_deleted">ဖျက်ပြီးပါပြီ</string>
     <string name="library_save_changes">သိမ်းရန်</string>
     <string name="library_clear_trash">အမှိုက်ပုံးရှင်း</string>
+    <string name="library_trash_auto_delete">အမှိုက်ပုံးထဲကဖိုင်များကို ရက် ၃၀ ပြည့်လျှင် အလိုအလျောက် အပြီးဖျက်ပါမည်</string>
+    <string name="library_trash_days_left">%1$d ရက်ကျန်</string>
     <string name="library_details">အသေးစိတ်</string>
 
     <string name="tools_subtitle">ဖုန်းမလေးစေဘဲ မြန်ဆန်သော ဗီဒီယိုပြုပြင်ကိရိယာများ။</string>

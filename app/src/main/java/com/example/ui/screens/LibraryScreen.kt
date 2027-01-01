@@ -64,6 +64,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,9 +79,11 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -89,6 +92,7 @@ import com.example.R
 import com.example.data.FormatUtils
 import com.example.data.MediaItem
 import com.example.data.MediaKind
+import com.example.data.MediaMetadataRepository
 import com.example.data.SortOrder
 import com.example.data.ToolType
 import com.example.ui.components.TextureVideoPlayer
@@ -118,6 +122,7 @@ fun LibraryScreen(
     onShare: (MediaItem) -> Unit,
     onShareMultiple: (List<MediaItem>) -> Unit,
     onOpenInTool: (MediaItem, ToolType) -> Unit,
+    isActive: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
@@ -144,7 +149,13 @@ fun LibraryScreen(
 
     val allSelected = filtered.isNotEmpty() && filtered.all { it.id in selectedIds }
 
-    BackHandler(enabled = selectedIds.isNotEmpty() && previewItem == null) {
+    LaunchedEffect(isActive) {
+        if (!isActive) {
+            previewItem = null
+        }
+    }
+
+    BackHandler(enabled = isActive && selectedIds.isNotEmpty() && previewItem == null) {
         selectedIds.clear()
     }
 
@@ -266,6 +277,23 @@ fun LibraryScreen(
                                     Icon(Icons.Outlined.DeleteForever, contentDescription = stringResource(R.string.library_delete_forever), tint = cs.error)
                                 }
                             } else {
+                                val canRenameSingle = chosen.size == 1
+                                IconButton(
+                                    enabled = canRenameSingle,
+                                    onClick = {
+                                        val single = chosen.firstOrNull() ?: return@IconButton
+                                        renameText = single.displayName.substringBeforeLast('.')
+                                        renameTarget = single
+                                        selectedIds.clear()
+                                    },
+                                    modifier = Modifier.testTag("library_selection_rename_button")
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Edit,
+                                        contentDescription = stringResource(R.string.library_rename),
+                                        tint = if (canRenameSingle) cs.onSecondaryContainer else cs.onSecondaryContainer.copy(alpha = 0.30f)
+                                    )
+                                }
                                 IconButton(onClick = {
                                     onShareMultiple(chosen)
                                     selectedIds.clear()
@@ -342,31 +370,59 @@ fun LibraryScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // Filter Pills
+            // Filter Pills — fit all 5 tabs evenly across phone width with zero horizontal scrolling
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                FilterChipPill(stringResource(R.string.library_videos), !showTrash && filter == MediaKind.VIDEO) {
+                FilterChipPill(
+                    label = stringResource(R.string.library_videos),
+                    selected = !showTrash && filter == MediaKind.VIDEO,
+                    modifier = Modifier.weight(1f)
+                ) {
                     selectedIds.clear(); onFilterSelected(MediaKind.VIDEO)
                 }
-                FilterChipPill(stringResource(R.string.library_screenshots), !showTrash && filter == MediaKind.SCREENSHOT) {
+                FilterChipPill(
+                    label = stringResource(R.string.library_screenshots),
+                    selected = !showTrash && filter == MediaKind.SCREENSHOT,
+                    modifier = Modifier.weight(1f)
+                ) {
                     selectedIds.clear(); onFilterSelected(MediaKind.SCREENSHOT)
                 }
-                FilterChipPill(stringResource(R.string.library_gifs), !showTrash && filter == MediaKind.GIF) {
+                FilterChipPill(
+                    label = stringResource(R.string.library_gifs),
+                    selected = !showTrash && filter == MediaKind.GIF,
+                    modifier = Modifier.weight(1f)
+                ) {
                     selectedIds.clear(); onFilterSelected(MediaKind.GIF)
                 }
-                FilterChipPill(stringResource(R.string.library_audio), !showTrash && filter == MediaKind.AUDIO) {
+                FilterChipPill(
+                    label = stringResource(R.string.library_audio),
+                    selected = !showTrash && filter == MediaKind.AUDIO,
+                    modifier = Modifier.weight(1f)
+                ) {
                     selectedIds.clear(); onFilterSelected(MediaKind.AUDIO)
                 }
-                FilterChipPill(stringResource(R.string.library_trash), showTrash) {
+                FilterChipPill(
+                    label = stringResource(R.string.library_trash),
+                    selected = showTrash,
+                    modifier = Modifier.weight(1f)
+                ) {
                     selectedIds.clear(); onOpenTrash()
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            if (showTrash) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.library_trash_auto_delete),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
 
             // Search bar
             OutlinedTextField(
@@ -438,7 +494,7 @@ fun LibraryScreen(
                     contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(filtered, key = { it.id }) { item ->
+                    items(filtered, key = { it.id }, contentType = { it.kind }) { item ->
                         MediaGridCard(
                             item = item,
                             showTrash = showTrash,
@@ -461,7 +517,7 @@ fun LibraryScreen(
                     contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(filtered, key = { it.id }) { item ->
+                    items(filtered, key = { it.id }, contentType = { it.kind }) { item ->
                         MediaListRow(
                             item = item,
                             showTrash = showTrash,
@@ -487,7 +543,7 @@ fun LibraryScreen(
 
     // In-window Media Preview Overlay (avoids separate Dialog window Surface/Texture black screen on MIUI/HyperOS)
     previewItem?.let { item ->
-        BackHandler { previewItem = null }
+        BackHandler(enabled = isActive) { previewItem = null }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -638,7 +694,12 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun FilterChipPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun FilterChipPill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
     val interaction = remember { MutableInteractionSource() }
@@ -648,16 +709,22 @@ private fun FilterChipPill(label: String, selected: Boolean, onClick: () -> Unit
         shape = RoundedCornerShape(10.dp),
         color = if (selected) cs.primary else cs.surface,
         border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
-        modifier = Modifier
+        modifier = modifier
             .height(48.dp)
             .hoverInteractive(interaction, cornerRadius = 10.dp, hoverBorderColor = cs.primary)
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 3.dp)) {
             Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 11.5.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                ),
                 color = if (selected) cs.onPrimary else cs.onSurface,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -782,13 +849,22 @@ private fun MediaListRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(2.dp))
+                val daysLeftLabel = if (showTrash && item.trashedAtMs != null) {
+                    val elapsed = (System.currentTimeMillis() - item.trashedAtMs).coerceAtLeast(0L)
+                    val remaining = ((MediaMetadataRepository.TRASH_RETENTION_MS - elapsed) / (24L * 60L * 60L * 1000L))
+                        .toInt().coerceIn(0, MediaMetadataRepository.TRASH_RETENTION_DAYS)
+                    stringResource(R.string.library_trash_days_left, remaining)
+                } else null
                 Text(
                     text = listOfNotNull(
                         if (item.durationMs > 0) FormatUtils.formatDuration(item.durationMs) else null,
-                        FormatUtils.formatBytes(item.sizeBytes)
+                        FormatUtils.formatBytes(item.sizeBytes),
+                        daysLeftLabel
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.labelMedium,
-                    color = cs.onSurfaceVariant
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (showTrash) {

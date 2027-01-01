@@ -32,6 +32,9 @@ interface MediaMetadataDao {
 
     @Query("DELETE FROM media_metadata WHERE trashedAtMs IS NOT NULL")
     suspend fun clearAllTrash()
+
+    @Query("SELECT * FROM media_metadata WHERE trashedAtMs IS NOT NULL AND trashedAtMs <= :cutoffMs")
+    suspend fun getExpiredTrash(cutoffMs: Long): List<MediaMetadataEntity>
 }
 
 @Database(entities = [MediaMetadataEntity::class], version = 1, exportSchema = false)
@@ -75,5 +78,14 @@ class MediaMetadataRepository(private val dao: MediaMetadataDao) {
 
     suspend fun clearTrashMetadata() {
         dao.clearAllTrash()
+    }
+
+    suspend fun getExpiredTrash(cutoffMs: Long): List<MediaMetadataEntity> {
+        return dao.getExpiredTrash(cutoffMs)
+    }
+
+    companion object {
+        const val TRASH_RETENTION_DAYS = 30
+        const val TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24L * 60L * 60L * 1000L
     }
 }
