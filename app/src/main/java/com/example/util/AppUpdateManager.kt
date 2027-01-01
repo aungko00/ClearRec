@@ -52,24 +52,37 @@ sealed interface UpdateState {
 }
 
 /**
- * Public GitHub Releases in-app updater for aungko00/ClearRec (no token required).
- * 1. Primary check fetches version.json directly from the latest release (avoids API rate limits).
- * 2. Fallback queries the public GitHub Releases REST API so tagged releases also work seamlessly.
+ * Hardened public GitHub Releases in-app updater (adapted from ME Translator's proven flow):
+ * - Single source of truth repo slug & version from version.properties (BuildConfig)
+ * - Strict HTTPS + GitHub host allowlist on initial URL and every redirect hop (max 6)
+ * - Streams APK to cacheDir/updates/ temp file with 120ms progress throttling and atomic rename
+ * - Pre-install signing certificate comparison + EXTRA_NOT_UNKNOWN_SOURCE launch intent
  */
 object AppUpdateManager {
-    const val REPO_SLUG = "aungko00/ClearRec"
-    const val RELEASES_PAGE_URL = "https://github.com/$REPO_SLUG/releases"
-    private const val PUBLIC_VERSION_URL = "https://github.com/$REPO_SLUG/releases/download/latest/version.json"
-    private const val API_LATEST_URL = "https://api.github.com/repos/$REPO_SLUG/releases/latest"
-    private const val API_TAG_LATEST_URL = "https://api.github.com/repos/$REPO_SLUG/releases/tags/latest"
+    val REPO_SLUG: String = BuildConfig.GITHUB_REPO
+    val RELEASES_PAGE_URL: String = "https://github.com/$REPO_SLUG/releases"
+    private val API_LATEST_URL: String = "https://api.github.com/repos/$REPO_SLUG/releases/latest"
+    private val PUBLIC_VERSION_URL: String = "https://github.com/$REPO_SLUG/releases/latest/download/version.json"
     private const val TIMEOUT_MS = 15_000
+    private const val MAX_REDIRECTS = 6
     private const val MAX_JSON_BYTES = 512 * 1024
+    private const val PROGRESS_EMIT_INTERVAL_MS = 120L
+
+    private fun isAllowedUrl(rawUrl: String): Boolean {
+        val parsed = runCatching { URL(rawUrl) }.getOrNull() ?: return false
+        if (!parsed.protocol.equals("https", ignoreCase = true)) return false
+        val host = parsed.host.orEmpty().lowercase()
+        return host == "github.com" ||
+            host.endsWith(".github.com") ||
+            host == "objects.githubusercontent.com" ||
+            host == "release-assets.githubusercontent.com" ||
+            host.endsWith(".githubusercontent.com")
+    }
 
     suspend fun checkForUpdate(): UpdateState = withContext(Dispatchers.IO) {
         runCatching {
-            val info = fetchPublicVersionJson()
-                ?: fetchFromReleasesApi(API_LATEST_URL)
-                ?: fetchFromReleasesApi(API_TAG_LATEST_URL)
+            val info = fetchFromReleasesApi("$API_LATEST_URL?t=${System.currentTimeMillis()}")
+                ?: fetchPublicVersionJson()
                 ?: return@withContext UpdateState.NoReleaseYet
 
             if (isNewerVersion(info)) {
@@ -84,10 +97,10 @@ object AppUpdateManager {
     }
 
     private fun isNewerVersion(remote: UpdateInfo): Boolean {
-        if (remote.versionCode > 0) {
-            return remote.versionCode > BuildConfig.VERSION_CODE
-        }
-        return compareSemVer(remote.versionName, BuildConfig.VERSION_NAME) > 0
+        val semverCmp = compareSemVer(remote.versionName, BuildConfig.VERSION_NAME)
+        if (semverCmp != 0) return semverCmp > 0
+        if (remote.versionCode > 0) return remote.versionCode > BuildConfig.VERSION_CODE
+        return false
     }
 
     private fun compareSemVer(a: String, b: String): Int {
@@ -104,10 +117,10 @@ object AppUpdateManager {
 
     private fun fetchPublicVersionJson(): UpdateInfo? {
         val urlWithCacheBust = "$PUBLIC_VERSION_URL?t=${System.currentTimeMillis()}"
-        val conn = openConnection(urlWithCacheBust, accept = "application/json")
+        if (!isAllowedUrl(urlWithCacheBust)) return null
+        val conn = openFollowRedirects(urlWithCacheBust, accept = "application/json") ?: return null
         return try {
-            val code = conn.responseCode
-            if (code !in 200..299) return null
+            if (conn.responseCode !in 200..299) return null
             val body = readBoundedText(conn)
             parseVersionJson(JSONObject(body), fallbackApkUrl = null)
         } catch (_: Exception) {
@@ -118,7 +131,8 @@ object AppUpdateManager {
     }
 
     private fun fetchFromReleasesApi(apiUrl: String): UpdateInfo? {
-        val conn = openConnection(apiUrl, accept = "application/vnd.github+json")
+        if (!isAllowedUrl(apiUrl)) return null
+        val conn = openFollowRedirects(apiUrl, accept = "application/vnd.github+json") ?: return null
         return try {
             val code = conn.responseCode
             if (code == HttpURLConnection.HTTP_NOT_FOUND) return null
@@ -126,7 +140,7 @@ object AppUpdateManager {
             val release = JSONObject(readBoundedText(conn))
             val assets = release.optJSONArray("assets") ?: return null
 
-            var versionJsonDownloadUrl: String? = null
+            var versionJsonUrl: String? = null
             var apkDownloadUrl: String? = null
             var apkName = "ClearRec-debug.apk"
             var apkSize = 0L
@@ -135,9 +149,9 @@ object AppUpdateManager {
                 val asset = assets.optJSONObject(i) ?: continue
                 val name = asset.optString("name")
                 val browserUrl = asset.optString("browser_download_url")
-                if (!browserUrl.startsWith("https://")) continue
+                if (!isAllowedUrl(browserUrl)) continue
                 if (name == "version.json") {
-                    versionJsonDownloadUrl = browserUrl
+                    versionJsonUrl = browserUrl
                 } else if (name.endsWith(".apk", ignoreCase = true) && apkDownloadUrl == null) {
                     apkDownloadUrl = browserUrl
                     apkName = name
@@ -145,34 +159,33 @@ object AppUpdateManager {
                 }
             }
 
-            if (versionJsonDownloadUrl != null) {
-                val vConn = openConnection(versionJsonDownloadUrl, accept = "application/json")
-                try {
-                    if (vConn.responseCode in 200..299) {
-                        val json = JSONObject(readBoundedText(vConn))
-                        return parseVersionJson(json, fallbackApkUrl = apkDownloadUrl).copy(
-                            downloadUrl = apkDownloadUrl ?: json.optString("apkUrl"),
-                            apkName = if (apkDownloadUrl != null) apkName else json.optString("apkName", apkName),
-                            sizeBytes = if (apkSize > 0L) apkSize else json.optLong("sizeBytes", 0L)
-                        )
+            if (versionJsonUrl != null) {
+                val vConn = openFollowRedirects(
+                    "$versionJsonUrl?t=${System.currentTimeMillis()}",
+                    accept = "application/json"
+                )
+                if (vConn != null) {
+                    try {
+                        if (vConn.responseCode in 200..299) {
+                            val json = JSONObject(readBoundedText(vConn))
+                            return parseVersionJson(json, fallbackApkUrl = apkDownloadUrl).copy(
+                                downloadUrl = apkDownloadUrl ?: json.optString("apkUrl"),
+                                apkName = if (apkDownloadUrl != null) apkName else json.optString("apkName", apkName),
+                                sizeBytes = if (apkSize > 0L) apkSize else json.optLong("sizeBytes", 0L)
+                            )
+                        }
+                    } finally {
+                        vConn.disconnect()
                     }
-                } finally {
-                    vConn.disconnect()
                 }
             }
 
             if (apkDownloadUrl != null) {
                 val tagName = release.optString("tag_name", "").removePrefix("v").removePrefix("V")
-                val title = release.optString("name", "").removePrefix("ClearRec ").trim()
                 val body = release.optString("body", "")
                 val parsedCode = Regex("versionCode\\s+(\\d+)").find(body)
                     ?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
-                val verName = when {
-                    title.startsWith("v", ignoreCase = true) -> title.drop(1)
-                    title.isNotBlank() && !title.equals("Latest", ignoreCase = true) -> title
-                    tagName.isNotBlank() && !tagName.equals("latest", ignoreCase = true) -> tagName
-                    else -> BuildConfig.VERSION_NAME
-                }
+                val verName = tagName.ifBlank { BuildConfig.VERSION_NAME }
                 return UpdateInfo(
                     versionCode = parsedCode,
                     versionName = verName,
@@ -191,10 +204,10 @@ object AppUpdateManager {
 
     private fun parseVersionJson(json: JSONObject, fallbackApkUrl: String?): UpdateInfo {
         val rawUrl = json.optString("apkUrl").ifBlank { fallbackApkUrl.orEmpty() }
-        require(rawUrl.startsWith("https://")) { "Invalid update URL" }
+        require(isAllowedUrl(rawUrl)) { "Blocked untrusted update URL" }
         return UpdateInfo(
             versionCode = json.optInt("versionCode", 0),
-            versionName = json.optString("versionName", "1.0"),
+            versionName = json.optString("versionName", BuildConfig.VERSION_NAME).removePrefix("v").removePrefix("V"),
             apkName = json.optString("apkName", "ClearRec-debug.apk"),
             downloadUrl = rawUrl,
             releaseNotes = json.optString("releaseNotes", ""),
@@ -209,13 +222,16 @@ object AppUpdateManager {
         onProgress: (progress: Float, downloaded: Long, total: Long) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val target = File(dir, "ClearRec-update.apk")
-        val temp = File(dir, "ClearRec-update.apk.part")
+        val safeName = info.apkName.filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
+            .ifBlank { "ClearRec-update.apk" }
+        val target = File(dir, safeName)
+        val temp = File(dir, "$safeName.tmp")
         runCatching {
-            require(info.downloadUrl.startsWith("https://")) { "Only HTTPS downloads are allowed" }
+            require(isAllowedUrl(info.downloadUrl)) { "Blocked untrusted download host" }
             dir.listFiles()?.forEach { if (it.isFile) it.delete() }
 
-            val conn = openConnection(info.downloadUrl, accept = "application/vnd.android.package-archive,*/*")
+            val conn = openFollowRedirects(info.downloadUrl, accept = "application/vnd.android.package-archive,*/*")
+                ?: throw IllegalStateException("Download connection failed")
             try {
                 if (conn.responseCode !in 200..299) {
                     throw IllegalStateException("Download failed (HTTP ${conn.responseCode})")
@@ -236,7 +252,7 @@ object AppUpdateManager {
                             digest.update(buf, 0, read)
                             downloaded += read
                             val now = System.currentTimeMillis()
-                            if (now - lastEmitMs >= 80L || (total > 0L && downloaded >= total)) {
+                            if (now - lastEmitMs >= PROGRESS_EMIT_INTERVAL_MS || (total > 0L && downloaded >= total)) {
                                 lastEmitMs = now
                                 val p = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
                                 onProgress(p, downloaded, total)
@@ -265,6 +281,36 @@ object AppUpdateManager {
         }
     }
 
+    /** Manually follows HTTP redirects up to MAX_REDIRECTS and validates every hop with isAllowedUrl(). */
+    private fun openFollowRedirects(startUrl: String, accept: String): HttpURLConnection? {
+        var current = startUrl
+        repeat(MAX_REDIRECTS + 1) {
+            if (!isAllowedUrl(current)) {
+                throw SecurityException("Blocked redirect to untrusted host")
+            }
+            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                useCaches = false
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                setRequestProperty("Accept", accept)
+                setRequestProperty("Cache-Control", "no-store, no-cache")
+                setRequestProperty("Pragma", "no-cache")
+                setRequestProperty("User-Agent", "ClearRec-Android/${BuildConfig.VERSION_NAME}")
+            }
+            val code = conn.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val location = conn.getHeaderField("Location").orEmpty()
+                conn.disconnect()
+                if (location.isBlank()) return null
+                current = URL(URL(current), location).toString()
+            } else {
+                return conn
+            }
+        }
+        throw IllegalStateException("Too many redirects")
+    }
+
     fun canInstallPackages(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.packageManager.canRequestPackageInstalls()
@@ -281,10 +327,7 @@ object AppUpdateManager {
         }
     }
 
-    /**
-     * Checks whether the downloaded APK is signed with a different certificate than the
-     * currently installed app (which causes "App not installed as package conflicts").
-     */
+    /** Checks whether downloaded APK certificate differs from currently installed app. */
     fun hasSignatureMismatch(context: Context, apkFile: File): Boolean {
         return runCatching {
             val installedSig = readSigningCertSha256(context.packageManager, packageName = context.packageName, apkPath = null)
@@ -347,23 +390,12 @@ object AppUpdateManager {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
         }
         return runCatching {
             context.safeStartActivity(intent)
             true
         }.getOrDefault(false)
-    }
-
-    private fun openConnection(urlStr: String, accept: String): HttpURLConnection {
-        return (URL(urlStr).openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = true
-            useCaches = false
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
-            setRequestProperty("Accept", accept)
-            setRequestProperty("Cache-Control", "no-cache")
-            setRequestProperty("User-Agent", "ClearRec-Android/${BuildConfig.VERSION_NAME}")
-        }
     }
 
     private fun readBoundedText(conn: HttpURLConnection): String {

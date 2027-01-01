@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -8,6 +9,19 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val versionProps = Properties().apply {
+  val f = rootProject.file("version.properties")
+  if (f.exists()) f.inputStream().use { load(it) }
+}
+val resolvedVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
+  ?: versionProps.getProperty("ANDROID_VERSION_CODE")?.toIntOrNull()
+  ?: 110
+val resolvedVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
+  ?: versionProps.getProperty("APP_VERSION")?.takeIf { it.isNotBlank() }
+  ?: "1.1.0"
+val resolvedGithubRepo = versionProps.getProperty("DEFAULT_GITHUB_REPO")?.takeIf { it.isNotBlank() }
+  ?: "aungko00/ClearRec"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
@@ -16,8 +30,9 @@ android {
     applicationId = "com.aistudio.clearrec.kmpzqx"
     minSdk = 24
     targetSdk = 37
-    versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
-    versionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0"
+    versionCode = resolvedVersionCode
+    versionName = resolvedVersionName
+    buildConfigField("String", "GITHUB_REPO", "\"$resolvedGithubRepo\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

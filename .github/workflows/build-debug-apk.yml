@@ -17,13 +17,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 21 (Zulu)
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '21'
 
-      - name: Configure Android SDK (Pre-installed, zero-fail)
+      - name: Configure Android SDK
         shell: bash
         run: |
           set -euo pipefail
@@ -48,7 +48,6 @@ jobs:
           done
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "Downloading official Android commandlinetools..."
             TMP_ZIP="/tmp/cmdline-tools.zip"
             curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o "$TMP_ZIP"
             mkdir -p "$SDK_DIR/cmdline-tools/latest"
@@ -70,42 +69,67 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Restore cached debug keystore (fallback when secret is not set)
-        id: cache_keystore
-        uses: actions/cache@v4
-        with:
-          path: debug.keystore
-          key: clearrec-persistent-debug-keystore-v1
-
-      - name: Prepare debug signing keystore
+      - name: Prepare persistent PKCS12 signing keystore
+        id: keystore
         env:
-          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
-            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore
-            echo "Decoded debug.keystore from GitHub Secret DEBUG_KEYSTORE_BASE64"
-          elif [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
-            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
-            echo "Decoded debug.keystore from repository debug.keystore.base64"
-          elif [ -f debug.keystore ] && [ -s debug.keystore ]; then
-            echo "Using restored debug.keystore (from cache or repo)"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${RUNNER_TEMP}/release.keystore"
+            echo "USE_SECRET_SIGNING=true" >> "$GITHUB_ENV"
+            echo "SECRET_KS_PATH=${RUNNER_TEMP}/release.keystore" >> "$GITHUB_ENV"
+            echo "Using persistent signing keystore from GitHub Secrets"
+            keytool -list -v -keystore "${RUNNER_TEMP}/release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -m1 "SHA256:"
+            # Still seed debug.keystore from repo so Gradle debug build task succeeds before apksigner re-sign
+            cp signing/clearrec.keystore debug.keystore
+          elif [ -f signing/clearrec.keystore ] && [ -s signing/clearrec.keystore ]; then
+            cp signing/clearrec.keystore debug.keystore
+            echo "USE_SECRET_SIGNING=false" >> "$GITHUB_ENV"
+            echo "Using persistent binary PKCS12 signing/clearrec.keystore from repository"
+            keytool -list -v -keystore signing/clearrec.keystore -storepass android -alias androiddebugkey | grep -m1 "SHA256:"
           else
-            echo "::warning::No DEBUG_KEYSTORE_BASE64 secret or debug.keystore.base64 found — generating and caching a persistent debug keystore. Add GitHub Secret DEBUG_KEYSTORE_BASE64 for permanent cross-month signing consistency."
-            keytool -genkeypair -noprompt -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+            echo "ERROR: Neither GitHub Secrets nor signing/clearrec.keystore found!"
+            exit 1
           fi
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 "SHA256:"
+
+      - name: Read Version Metadata (Single Source of Truth)
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_VER=$(grep '^APP_VERSION=' version.properties | cut -d'=' -f2- | tr -d '\r')
+          VER_CODE=$(grep '^ANDROID_VERSION_CODE=' version.properties | cut -d'=' -f2- | tr -d '\r')
+          WHATS_NEW=$(grep '^RELEASE_WHATS_NEW=' version.properties | cut -d'=' -f2- | tr -d '\r')
+          TAG_NAME="v${APP_VER}"
+          echo "APP_VERSION_NAME=${APP_VER}" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=${VER_CODE}" >> "$GITHUB_ENV"
+          echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
+          echo "WHATS_NEW=${WHATS_NEW}" >> "$GITHUB_ENV"
+
+          HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_NAME}")
+          echo "Tag ${TAG_NAME} check HTTP status: ${HTTP_CODE}"
+          if [ "${HTTP_CODE}" = "200" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "Release ${TAG_NAME} already exists — skipping duplicate publish (bump version.properties to publish new update)."
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Prepare .env fallback
         shell: bash
         run: |
           if [ ! -f .env ] && [ -f .env.example ]; then
             cp .env.example .env
-            echo "Copied .env.example to .env"
           fi
 
       - name: Grant execute permission for gradlew
@@ -114,15 +138,14 @@ jobs:
       - name: Build Debug APK
         run: |
           set -euo pipefail
-          # Offset by 100 so CI builds always upgrade cleanly over initial versionCode 1
-          export APP_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
-          export APP_VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
-          echo "Building ClearRec versionName=$APP_VERSION_NAME versionCode=$APP_VERSION_CODE"
-          echo "APP_VERSION_CODE=$APP_VERSION_CODE" >> "$GITHUB_ENV"
-          echo "APP_VERSION_NAME=$APP_VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Building ClearRec v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE})"
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Collect ClearRec APK & Update Metadata
+      - name: Collect, Sign (v1+v2+v3) & Verify ClearRec APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -132,65 +155,102 @@ jobs:
             echo "ERROR: No debug APK found under app/build/outputs/apk/debug!"
             exit 1
           fi
-          cp "$APK_FILE" dist/ClearRec-debug.apk
-          SHA256=$(sha256sum dist/ClearRec-debug.apk | awk '{print $1}')
-          SIZE_BYTES=$(stat -c%s dist/ClearRec-debug.apk)
-          COMMIT_MSG=$(git log -1 --pretty=%s)
-          export SHA256 SIZE_BYTES COMMIT_MSG
+          OUT_APK="dist/ClearRec-v${APP_VERSION_NAME}.apk"
+          cp "$APK_FILE" "$OUT_APK"
+
+          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ "${USE_SECRET_SIGNING}" = "true" ] && [ -n "$APKSIGNER" ]; then
+            echo "Signing APK with secret keystore (v1+v2+v3)..."
+            "$APKSIGNER" sign \
+              --ks "${SECRET_KS_PATH}" \
+              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+              --key-pass "pass:${ANDROID_KEY_PASSWORD}" \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              "$OUT_APK"
+          fi
+
+          # Verify APK ZIP container integrity (prevents corrupt archive errors)
+          unzip -t "$OUT_APK" > /dev/null
+          echo "APK ZIP integrity verified!"
+
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs "$OUT_APK"
+          fi
+
+          cp "$OUT_APK" dist/ClearRec-debug.apk
+          SHA256=$(sha256sum "$OUT_APK" | awk '{print $1}')
+          SIZE_BYTES=$(stat -c%s "$OUT_APK")
+          export SHA256 SIZE_BYTES OUT_APK
           python3 - <<'PY'
           import json, os
           repo = os.environ["GITHUB_REPOSITORY"]
+          ver = os.environ["APP_VERSION_NAME"]
+          tag = os.environ["TAG_NAME"]
+          apk_name = f"ClearRec-v{ver}.apk"
           data = {
               "versionCode": int(os.environ["APP_VERSION_CODE"]),
-              "versionName": os.environ["APP_VERSION_NAME"],
-              "apkName": "ClearRec-debug.apk",
-              "apkUrl": f"https://github.com/{repo}/releases/download/latest/ClearRec-debug.apk",
+              "versionName": ver,
+              "apkName": apk_name,
+              "apkUrl": f"https://github.com/{repo}/releases/download/{tag}/{apk_name}",
               "sha256": os.environ["SHA256"],
               "sizeBytes": int(os.environ["SIZE_BYTES"]),
               "commit": os.environ["GITHUB_SHA"][:7],
-              "releaseNotes": os.environ["COMMIT_MSG"].strip(),
+              "releaseNotes": os.environ.get("WHATS_NEW", "").strip(),
           }
           with open("dist/version.json", "w", encoding="utf-8") as f:
               json.dump(data, f, indent=2)
           PY
           ls -lh dist/
           cat dist/version.json
-          KEY_FP=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -m1 "SHA256:" || true)
           {
-            echo "## ClearRec v${APP_VERSION_NAME} (code ${APP_VERSION_CODE})"
-            echo "- File: \`ClearRec-debug.apk\` ($(du -h dist/ClearRec-debug.apk | cut -f1))"
+            echo "## ClearRec ${TAG_NAME} (versionCode ${APP_VERSION_CODE})"
+            echo "### Direct APK Download (NO ZIP extraction needed!)"
+            echo "**https://github.com/${GITHUB_REPOSITORY}/releases/latest**"
+            echo "- File: \`ClearRec-v${APP_VERSION_NAME}.apk\` ($(du -h "$OUT_APK" | cut -f1))"
             echo "- SHA-256: \`${SHA256}\`"
-            echo "- Signing ${KEY_FP:-key verified}"
-            echo "- Direct APK Download (no ZIP needed): https://github.com/${GITHUB_REPOSITORY}/releases/tag/latest"
-            echo "- Artifact Download: scroll down to **Artifacts** -> **ClearRec-Debug-APK** (stored uncompressed)"
+            echo "- Verified with \`unzip -t\` & \`apksigner verify\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload ClearRec Debug APK Artifact
-        id: upload_apk
+      - name: Upload Verified APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClearRec-Debug-APK
+          name: ClearRec-v${{ env.APP_VERSION_NAME }}-APK
           path: |
-            dist/ClearRec-debug.apk
+            dist/ClearRec-v${{ env.APP_VERSION_NAME }}.apk
             dist/version.json
-          compression-level: 0
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Direct APK & version.json to GitHub Releases
+      - name: Publish Direct APK to GitHub Releases (with 5 retries)
+        if: steps.meta.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
-          NOTES="ClearRec v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE}, commit ${GITHUB_SHA::7}) — direct APK install, no ZIP extraction required."
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest dist/ClearRec-debug.apk dist/version.json --clobber
-            gh release edit latest --title "ClearRec v${APP_VERSION_NAME}" --notes "$NOTES"
-          else
-            gh release create latest dist/ClearRec-debug.apk dist/version.json \
-              --title "ClearRec v${APP_VERSION_NAME}" \
-              --notes "$NOTES"
-          fi
-          echo "Published ClearRec-debug.apk & version.json to Release tag 'latest'!"
+          APK_PATH="dist/ClearRec-v${APP_VERSION_NAME}.apk"
+          NOTES="${WHATS_NEW}
+
+          (versionCode ${APP_VERSION_CODE}, commit ${GITHUB_SHA::7}) — download \`ClearRec-v${APP_VERSION_NAME}.apk\` directly, no ZIP needed."
+          for attempt in 1 2 3 4 5; do
+            echo "Release publish attempt ${attempt}/5 for ${TAG_NAME}..."
+            if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+              if gh release upload "${TAG_NAME}" "$APK_PATH" dist/version.json --clobber && \
+                 gh release edit "${TAG_NAME}" --title "ClearRec ${TAG_NAME}" --notes "$NOTES" --latest; then
+                echo "Updated existing release ${TAG_NAME} successfully!"
+                exit 0
+              fi
+            else
+              if gh release create "${TAG_NAME}" "$APK_PATH" dist/version.json \
+                   --title "ClearRec ${TAG_NAME}" --notes "$NOTES" --latest; then
+                echo "Created release ${TAG_NAME} successfully!"
+                exit 0
+              fi
+            fi
+            sleep $((attempt * 3))
+          done
+          echo "ERROR: Failed to publish GitHub Release after 5 attempts!"
+          exit 1
