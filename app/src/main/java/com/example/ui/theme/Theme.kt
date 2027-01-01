@@ -135,6 +135,36 @@ private val ClearRecSageColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFD4E2D7)
 )
 
+private val ClearRecMintColorScheme = lightColorScheme(
+    primary = MintPrimary,
+    onPrimary = Color.White,
+    primaryContainer = MintPrimaryContainer,
+    onPrimaryContainer = Color(0xFF003B21),
+    secondary = MintSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = MintSecondaryContainer,
+    onSecondaryContainer = Color(0xFF064E3B),
+    tertiary = Color(0xFF34D399),
+    onTertiary = Color(0xFF002B1A),
+    tertiaryContainer = Color(0xFFCCFBEF),
+    onTertiaryContainer = Color(0xFF065F46),
+    background = MintBg,
+    onBackground = MintOnSurface,
+    surface = MintSurface,
+    onSurface = MintOnSurface,
+    surfaceVariant = MintSurfaceVariant,
+    onSurfaceVariant = MintOnSurfaceMuted,
+    outline = MintBorder,
+    outlineVariant = MintBorder.copy(alpha = 0.7f),
+    error = Color(0xFFDC2626),
+    onError = Color.White,
+    surfaceContainerLowest = MintSurface,
+    surfaceContainerLow = MintBg,
+    surfaceContainer = MintSurface,
+    surfaceContainerHigh = MintSurfaceVariant,
+    surfaceContainerHighest = Color(0xFFC4F0DD)
+)
+
 data class ClearRecExtraColors(
     val borderSubtle: Color,
     val statusLive: Color,
@@ -165,7 +195,8 @@ enum class ThemeMode {
     LIGHT,
     DARK,
     OCEAN_BLUE,
-    SOFT_SAGE
+    SOFT_SAGE,
+    LIGHT_MINT
 }
 
 @Composable
@@ -180,6 +211,7 @@ fun ClearRecTheme(
         ThemeMode.DARK -> ClearRecDarkColorScheme
         ThemeMode.OCEAN_BLUE -> ClearRecOceanColorScheme
         ThemeMode.SOFT_SAGE -> ClearRecSageColorScheme
+        ThemeMode.LIGHT_MINT -> ClearRecMintColorScheme
     }
 
     val extraColors = when (themeMode) {
@@ -209,6 +241,13 @@ fun ClearRecTheme(
             statusLive = Color(0xFFC0392B),
             statusReady = SageEmerald,
             statusWarning = SageAmber,
+            isDark = false
+        )
+        ThemeMode.LIGHT_MINT -> ClearRecExtraColors(
+            borderSubtle = MintBorder,
+            statusLive = Color(0xFFE11D48),
+            statusReady = MintEmerald,
+            statusWarning = MintAmber,
             isDark = false
         )
     }

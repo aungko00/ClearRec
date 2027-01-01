@@ -50,7 +50,7 @@ class SettingsDataStore(private val context: Context) {
     suspend fun update(transform: (RecordingConfig) -> RecordingConfig) {
         context.clearRecDataStore.edit { prefs ->
             val current = readConfig(prefs)
-            val next = transform(current).copy(watermarkEnabled = true) // Always locked ON
+            val next = transform(current).copy(watermarkEnabled = true, watermarkText = "ClearRec") // Always locked ON & non-editable
             prefs[Keys.RESOLUTION] = next.resolution.name
             prefs[Keys.FPS] = next.fps
             prefs[Keys.BITRATE] = next.bitrateMbps
@@ -68,7 +68,7 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.SHAKE_STOP] = next.shakeToStop
             prefs[Keys.STOP_SCREEN_OFF] = next.stopOnScreenOff
             prefs[Keys.WATERMARK_ENABLED] = true
-            prefs[Keys.WATERMARK_TEXT] = next.watermarkText
+            prefs[Keys.WATERMARK_TEXT] = "ClearRec"
             prefs[Keys.FILE_PREFIX] = next.filePrefix
             prefs[Keys.THEME_MODE] = next.themeMode.name
             prefs[Keys.LANGUAGE_TAG] = next.languageTag
@@ -98,7 +98,7 @@ class SettingsDataStore(private val context: Context) {
             shakeToStop = prefs[Keys.SHAKE_STOP] ?: false,
             stopOnScreenOff = prefs[Keys.STOP_SCREEN_OFF] ?: true,
             watermarkEnabled = true, // Always locked ON
-            watermarkText = prefs[Keys.WATERMARK_TEXT] ?: "ClearRec",
+            watermarkText = "ClearRec", // Permanently locked brand watermark
             filePrefix = prefs[Keys.FILE_PREFIX] ?: "ClearRec",
             themeMode = resolvedTheme,
             languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system",

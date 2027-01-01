@@ -2,6 +2,8 @@ package com.example.util
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -40,7 +42,11 @@ sealed interface UpdateState {
         val downloadedBytes: Long,
         val totalBytes: Long
     ) : UpdateState
-    data class ReadyToInstall(val info: UpdateInfo, val apkFile: File) : UpdateState
+    data class ReadyToInstall(
+        val info: UpdateInfo,
+        val apkFile: File,
+        val signatureMismatch: Boolean = false
+    ) : UpdateState
     data object NoReleaseYet : UpdateState
     data class Error(val message: String) : UpdateState
 }
@@ -273,6 +279,58 @@ object AppUpdateManager {
             )
             context.safeStartActivity(intent)
         }
+    }
+
+    /**
+     * Checks whether the downloaded APK is signed with a different certificate than the
+     * currently installed app (which causes "App not installed as package conflicts").
+     */
+    fun hasSignatureMismatch(context: Context, apkFile: File): Boolean {
+        return runCatching {
+            val installedSig = readSigningCertSha256(context.packageManager, packageName = context.packageName, apkPath = null)
+                ?: return false
+            val downloadedSig = readSigningCertSha256(context.packageManager, packageName = null, apkPath = apkFile.absolutePath)
+                ?: return false
+            !installedSig.equals(downloadedSig, ignoreCase = true)
+        }.getOrDefault(false)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readSigningCertSha256(
+        pm: PackageManager,
+        packageName: String?,
+        apkPath: String?
+    ): String? {
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val pkgInfo: PackageInfo = when {
+            apkPath != null -> pm.getPackageArchiveInfo(apkPath, flags)
+            packageName != null -> pm.getPackageInfo(packageName, flags)
+            else -> null
+        } ?: return null
+
+        val certBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pkgInfo.signingInfo ?: return null
+            val signers = if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+            signers?.firstOrNull()?.toByteArray()
+        } else {
+            pkgInfo.signatures?.firstOrNull()?.toByteArray()
+        } ?: return null
+
+        return MessageDigest.getInstance("SHA-256")
+            .digest(certBytes)
+            .joinToString("") { "%02x".format(it) }
+    }
+
+    fun openAppInfoForUninstall(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}")
+        )
+        context.safeStartActivity(intent)
     }
 
     fun installApk(context: Context, apkFile: File): Boolean {

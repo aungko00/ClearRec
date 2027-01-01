@@ -133,6 +133,7 @@
     <string name="settings_theme_light">Light Mode</string>
     <string name="settings_theme_ocean">Ocean Blue</string>
     <string name="settings_theme_sage">Soft Sage</string>
+    <string name="settings_theme_mint">Light Mint</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Device Default</string>
     <string name="settings_file_prefix">File Prefix</string>
@@ -215,6 +216,7 @@
     <string name="badge_daylight">DEFAULT · RECOMMENDED</string>
     <string name="badge_ocean">COOL BLUE</string>
     <string name="badge_sage">CALM GREEN</string>
+    <string name="badge_mint">READY · EMERALD</string>
     <string name="badge_auto">AUTO</string>
 
     <!-- Option Descriptions -->
@@ -256,6 +258,7 @@
     <string name="desc_theme_light">Crisp porcelain light theme for bright clarity.</string>
     <string name="desc_theme_ocean">Deep coastal slate and calm cyan accents.</string>
     <string name="desc_theme_sage">Soft botanical paper tones for relaxed viewing.</string>
+    <string name="desc_theme_mint">Bright white surface with vibrant glowing emerald accents.</string>
     <string name="desc_theme_system">Follows your phone dark/light schedule automatically.</string>
 
     <!-- GitHub In-App Updater -->
@@ -287,4 +290,7 @@
     <string name="update_release_notes">Release Notes</string>
     <string name="update_retry">Retry</string>
     <string name="update_error_prefix">Update error: %1$s</string>
+    <string name="update_sig_mismatch_title">Signing Key Conflict</string>
+    <string name="update_sig_mismatch_desc">This update was signed with a different key than the installed app. Uninstall the old version once and install this APK — future updates will then install directly in-place.</string>
+    <string name="update_open_app_info">App Info</string>
 </resources>

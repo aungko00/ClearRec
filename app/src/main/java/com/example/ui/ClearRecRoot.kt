@@ -2,6 +2,8 @@ package com.example.ui
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -50,6 +52,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.R
 import com.example.data.AudioSourceMode
 import com.example.data.ToolType
@@ -133,10 +136,29 @@ fun ClearRecRoot(
         NavTab(3, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings)
     )
 
-    CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalLayoutDirection provides layoutDirection
+    val hostActivityResultOwner = LocalActivityResultRegistryOwner.current
+    val hostBackPressedOwner = LocalOnBackPressedDispatcherOwner.current
+    val hostViewModelStoreOwner = LocalViewModelStoreOwner.current
+
+    val providedLocals = remember(
+        localizedContext,
+        layoutDirection,
+        hostActivityResultOwner,
+        hostBackPressedOwner,
+        hostViewModelStoreOwner,
+        lifecycleOwner
     ) {
+        buildList {
+            add(LocalContext provides localizedContext)
+            add(LocalLayoutDirection provides layoutDirection)
+            add(LocalLifecycleOwner provides lifecycleOwner)
+            hostActivityResultOwner?.let { add(LocalActivityResultRegistryOwner provides it) }
+            hostBackPressedOwner?.let { add(LocalOnBackPressedDispatcherOwner provides it) }
+            hostViewModelStoreOwner?.let { add(LocalViewModelStoreOwner provides it) }
+        }.toTypedArray()
+    }
+
+    CompositionLocalProvider(*providedLocals) {
         ClearRecTheme(themeMode = config.themeMode) {
             val cs = MaterialTheme.colorScheme
             if (showGate) {

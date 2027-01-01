@@ -165,9 +165,9 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     fun setBrushEnabled(enabled: Boolean) = updateConfig { it.copy(brushEnabled = enabled) }
     fun setShakeToStop(enabled: Boolean) = updateConfig { it.copy(shakeToStop = enabled) }
     fun setStopOnScreenOff(enabled: Boolean) = updateConfig { it.copy(stopOnScreenOff = enabled) }
-    // Watermark is always ON and locked
-    fun setWatermarkEnabled(@Suppress("UNUSED_PARAMETER") enabled: Boolean) = updateConfig { it.copy(watermarkEnabled = true) }
-    fun setWatermarkText(text: String) = updateConfig { it.copy(watermarkText = text.take(24)) }
+    // Watermark is always ON and locked to "ClearRec"
+    fun setWatermarkEnabled(@Suppress("UNUSED_PARAMETER") enabled: Boolean) = updateConfig { it.copy(watermarkEnabled = true, watermarkText = "ClearRec") }
+    fun setWatermarkText(@Suppress("UNUSED_PARAMETER") text: String) = updateConfig { it.copy(watermarkText = "ClearRec") }
     fun setFilePrefix(prefix: String) = updateConfig { it.copy(filePrefix = prefix.filter { c -> c.isLetterOrDigit() || c == '_' || c == '-' }.take(20).ifBlank { "ClearRec" }) }
     fun setThemeMode(mode: ThemeMode) = updateConfig { it.copy(themeMode = mode) }
 
@@ -222,8 +222,11 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
                 _updateState.value = UpdateState.Downloading(info, progress, downloaded, total)
             }
             result.onSuccess { file ->
-                _updateState.value = UpdateState.ReadyToInstall(info, file)
-                AppUpdateManager.installApk(app, file)
+                val mismatch = AppUpdateManager.hasSignatureMismatch(app, file)
+                _updateState.value = UpdateState.ReadyToInstall(info, file, signatureMismatch = mismatch)
+                if (!mismatch) {
+                    AppUpdateManager.installApk(app, file)
+                }
             }.onFailure { err ->
                 if (err is CancellationException) {
                     _updateState.value = UpdateState.UpdateAvailable(info)

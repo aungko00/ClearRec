@@ -127,6 +127,7 @@
     <string name="settings_theme_light">အလင်းရောင် (Light)</string>
     <string name="settings_theme_ocean">Ocean Blue</string>
     <string name="settings_theme_sage">Soft Sage</string>
+    <string name="settings_theme_mint">Light Mint</string>
     <string name="settings_language">ဘာသာစကား</string>
     <string name="settings_language_system">စက်အတိုင်း</string>
     <string name="settings_file_prefix">ဖိုင်အမည်ရှေ့ဆက်</string>
@@ -207,6 +208,7 @@
     <string name="badge_daylight">DEFAULT · အကြံပြု</string>
     <string name="badge_ocean">အပြာနု</string>
     <string name="badge_sage">စိမ်းနုအေး</string>
+    <string name="badge_mint">READY · အစိမ်းလင်း</string>
     <string name="badge_auto">အလိုအလျောက်</string>
 
     <!-- Option Descriptions -->
@@ -248,6 +250,7 @@
     <string name="desc_theme_light">ကြည်လင်ပြတ်သားပြီး Default အဖြစ်ထားသော အလင်းရောင် Theme။</string>
     <string name="desc_theme_ocean">အေးမြသန့်ရှင်းသော ပင်လယ်ပြာရောင် Theme။</string>
     <string name="desc_theme_sage">မျက်စိအေးသည့် အစိမ်းနုရောင် Theme။</string>
+    <string name="desc_theme_mint">အဖြူရောင်နောက်ခံပေါ်တွင် အစိမ်းလင်းတောက်ပသော Theme။</string>
     <string name="desc_theme_system">ဖုန်းစနစ်၏ Dark/Light အချိန်အတိုင်း အလိုအလျောက်ပြောင်းမည်။</string>
 
     <!-- GitHub In-App Updater -->
@@ -279,4 +282,7 @@
     <string name="update_release_notes">ပြောင်းလဲမှုမှတ်တမ်း</string>
     <string name="update_retry">ပြန်ကြိုးစားမည်</string>
     <string name="update_error_prefix">Update အမှား: %1$s</string>
+    <string name="update_sig_mismatch_title">Signing Key မတူညီပါ</string>
+    <string name="update_sig_mismatch_desc">လက်ရှိဖုန်းထဲက App နဲ့ အသစ်ဒေါင်းလုဒ်ဆွဲထားတဲ့ APK ရဲ့ Signing Key မတူလို့ တိုက်ရိုက် Update တင်မရပါ။ အဟောင်းကို တစ်ကြိမ် Uninstall လုပ်ပြီး ဒီအသစ်ကို Install တင်လိုက်ရင် နောက်နောင် Update အားလုံး တိုက်ရိုက်တင်လို့ရပါမယ်။</string>
+    <string name="update_open_app_info">App Info</string>
 </resources>

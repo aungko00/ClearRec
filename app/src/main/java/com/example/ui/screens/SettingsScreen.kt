@@ -157,7 +157,6 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showPrefixDialog by remember { mutableStateOf(false) }
-    var showWatermarkDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
 
     val currentLang = remember(config.languageTag) {
@@ -242,7 +241,8 @@ fun SettingsScreen(
         TierOption(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light), stringResource(R.string.badge_daylight), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_light)),
         TierOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark), stringResource(R.string.badge_rec_oled), BadgeTone.PRO, stringResource(R.string.desc_theme_dark)),
         TierOption(ThemeMode.OCEAN_BLUE, stringResource(R.string.settings_theme_ocean), stringResource(R.string.badge_ocean), BadgeTone.BALANCED, stringResource(R.string.desc_theme_ocean)),
-        TierOption(ThemeMode.SOFT_SAGE, stringResource(R.string.settings_theme_sage), stringResource(R.string.badge_sage), BadgeTone.LIGHT, stringResource(R.string.desc_theme_sage))
+        TierOption(ThemeMode.SOFT_SAGE, stringResource(R.string.settings_theme_sage), stringResource(R.string.badge_sage), BadgeTone.LIGHT, stringResource(R.string.desc_theme_sage)),
+        TierOption(ThemeMode.LIGHT_MINT, stringResource(R.string.settings_theme_mint), stringResource(R.string.badge_mint), BadgeTone.RECOMMENDED, stringResource(R.string.desc_theme_mint))
     )
 
     Column(
@@ -418,11 +418,10 @@ fun SettingsScreen(
                     onSelect = onSetFacecamShape
                 )
                 SettingsDivider()
-                NavRow(
+                LockedInfoRow(
                     icon = Icons.Outlined.Lock,
                     title = stringResource(R.string.settings_watermark_text),
-                    value = "${config.watermarkText} · ${stringResource(R.string.state_on_locked)}",
-                    onClick = { showWatermarkDialog = true }
+                    value = "ClearRec · ${stringResource(R.string.state_on_locked)}"
                 )
             }
 
@@ -516,18 +515,6 @@ fun SettingsScreen(
                 showPrefixDialog = false
             },
             onDismiss = { showPrefixDialog = false }
-        )
-    }
-
-    if (showWatermarkDialog) {
-        SimpleTextEditDialog(
-            title = stringResource(R.string.settings_watermark_text),
-            initial = config.watermarkText,
-            onSave = {
-                onSetWatermarkText(it)
-                showWatermarkDialog = false
-            },
-            onDismiss = { showWatermarkDialog = false }
         )
     }
 
@@ -784,6 +771,26 @@ private fun NavRow(
             Spacer(Modifier.width(4.dp))
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun LockedInfoRow(
+    icon: ImageVector,
+    title: String,
+    value: String
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.labelMedium, color = cs.primary)
     }
 }
 

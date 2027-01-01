@@ -291,8 +291,8 @@ class RecordingService : Service(), SensorEventListener {
         val baseShort = minOf(screenW, screenH).coerceAtLeast(480)
         val baseLong = maxOf(screenW, screenH).coerceAtLeast(640)
         val scale = (resolution.shortSide.toFloat() / baseShort.toFloat()).coerceAtMost(1f)
-        val scaledShort = makeEven((baseShort * scale).toInt())
-        val scaledLong = makeEven((baseLong * scale).toInt())
+        val scaledShort = makeMultipleOf16((baseShort * scale).toInt())
+        val scaledLong = makeMultipleOf16((baseLong * scale).toInt())
         captureWidth = if (targetLandscape) scaledLong else scaledShort
         captureHeight = if (targetLandscape) scaledShort else scaledLong
 
@@ -806,7 +806,7 @@ class RecordingService : Service(), SensorEventListener {
         }
     }
 
-    private fun makeEven(v: Int): Int = if (v % 2 == 0) v else v - 1
+    private fun makeMultipleOf16(v: Int): Int = ((v + 8) / 16 * 16).coerceAtLeast(320)
 
     private fun acquireWakeLock() {
         val pm = getSystemService(PowerManager::class.java)

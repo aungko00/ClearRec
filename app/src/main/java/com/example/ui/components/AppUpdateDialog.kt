@@ -439,43 +439,92 @@ fun AppUpdateDialog(
                     }
 
                     is UpdateState.ReadyToInstall -> {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = extra.statusReady.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, extra.statusReady.copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        if (state.signatureMismatch) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = cs.errorContainer.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, cs.error.copy(alpha = 0.65f)),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = extra.statusReady)
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    if (state.info.sha256.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = cs.error)
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
-                                            text = stringResource(R.string.update_verified),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = extra.statusReady
+                                            text = stringResource(R.string.update_sig_mismatch_title),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = cs.error
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.update_sig_mismatch_desc),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = cs.onSurface
                                         )
                                     }
-                                    Text(
-                                        text = stringResource(R.string.update_install_hint),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = cs.onSurface
-                                    )
                                 }
                             }
-                        }
-                        Button(
-                            onClick = { onInstallNow(state.apkFile) },
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                                .testTag("update_install_now_button")
-                        ) {
-                            Text(stringResource(R.string.update_install_now))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { AppUpdateManager.openAppInfoForUninstall(ctx) },
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, cs.error.copy(alpha = 0.6f)),
+                                    modifier = Modifier.weight(1f).height(48.dp)
+                                ) {
+                                    Text(stringResource(R.string.update_open_app_info), color = cs.error, maxLines = 1)
+                                }
+                                Button(
+                                    onClick = { onInstallNow(state.apkFile) },
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier.weight(1f).height(48.dp)
+                                ) {
+                                    Text(stringResource(R.string.update_install_now), maxLines = 1)
+                                }
+                            }
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = extra.statusReady.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, extra.statusReady.copy(alpha = 0.5f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = extra.statusReady)
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        if (state.info.sha256.isNotEmpty()) {
+                                            Text(
+                                                text = stringResource(R.string.update_verified),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = extra.statusReady
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(R.string.update_install_hint),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = cs.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                            Button(
+                                onClick = { onInstallNow(state.apkFile) },
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                                    .testTag("update_install_now_button")
+                            ) {
+                                Text(stringResource(R.string.update_install_now))
+                            }
                         }
                     }
 
