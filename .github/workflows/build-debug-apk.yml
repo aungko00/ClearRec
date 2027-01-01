@@ -70,6 +70,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Restore cached debug keystore (fallback when secret is not set)
+        id: cache_keystore
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: clearrec-persistent-debug-keystore-v1
+
       - name: Prepare debug signing keystore
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
@@ -82,11 +89,14 @@ jobs:
           elif [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
             echo "Decoded debug.keystore from repository debug.keystore.base64"
-          elif [ -f debug.keystore ]; then
-            echo "Using existing debug.keystore"
+          elif [ -f debug.keystore ] && [ -s debug.keystore ]; then
+            echo "Using restored debug.keystore (from cache or repo)"
           else
-            echo "ERROR: Persistent debug.keystore.base64 is missing! Refusing to generate a random signing key that breaks in-app updates."
-            exit 1
+            echo "::warning::No DEBUG_KEYSTORE_BASE64 secret or debug.keystore.base64 found — generating and caching a persistent debug keystore. Add GitHub Secret DEBUG_KEYSTORE_BASE64 for permanent cross-month signing consistency."
+            keytool -genkeypair -noprompt -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 "SHA256:"
 
