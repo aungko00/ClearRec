@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -83,7 +84,11 @@ import kotlin.math.roundToInt
 fun TextureVideoPlayer(
     uri: Uri,
     isAudioOnly: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    playerHeight: Dp = 300.dp,
+    autoPlay: Boolean = true,
+    externalSeekMs: Long? = null,
+    onSeekConsumed: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -120,7 +125,7 @@ fun TextureVideoPlayer(
         }
         ExoPlayer.Builder(ctx.applicationContext, renderersFactory).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
-            playWhenReady = true
+            playWhenReady = autoPlay
             prepare()
         }
     }
@@ -189,6 +194,14 @@ fun TextureVideoPlayer(
         }
     }
 
+    LaunchedEffect(exoPlayer, externalSeekMs) {
+        val target = externalSeekMs ?: return@LaunchedEffect
+        val clamped = target.coerceIn(0L, durationMs.coerceAtLeast(1L))
+        exoPlayer.seekTo(clamped)
+        positionMs = clamped
+        onSeekConsumed()
+    }
+
     fun togglePlayPause() {
         if (!isReady) return
         if (exoPlayer.isPlaying) {
@@ -210,7 +223,7 @@ fun TextureVideoPlayer(
             border = BorderStroke(1.dp, cs.outline),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp)
+                .height(playerHeight)
                 .clickable(enabled = isReady && errorText == null) { togglePlayPause() }
         ) {
             Box(

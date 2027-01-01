@@ -285,7 +285,7 @@ class RecordingService : Service(), SensorEventListener {
                 if (!isPhysicallyLandscape) {
                     showToast(R.string.toast_rotate_landscape)
                 }
-                isPhysicallyLandscape
+                true
             }
             OrientationMode.PORTRAIT -> false
             OrientationMode.AUTO -> isPhysicallyLandscape
@@ -310,9 +310,9 @@ class RecordingService : Service(), SensorEventListener {
         } else {
             MediaFormat.MIMETYPE_VIDEO_AVC
         }
-        val (safeW, safeH) = resolveSupportedVideoSize(mime, rawW, rawH)
-        captureWidth = safeW
-        captureHeight = safeH
+        val (resolvedW, resolvedH) = resolveSupportedVideoSize(mime, rawW, rawH)
+        captureWidth = if (targetLandscape) maxOf(resolvedW, resolvedH) else minOf(resolvedW, resolvedH)
+        captureHeight = if (targetLandscape) minOf(resolvedW, resolvedH) else maxOf(resolvedW, resolvedH)
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         outputDisplayName = "${prefix}_${stamp}.mp4"
@@ -977,7 +977,10 @@ class RecordingService : Service(), SensorEventListener {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (RecordingStateHolder.isRecordingActive && Settings.canDrawOverlays(this)) {
-            mainHandler.post { watermarkManager?.reassert() }
+            mainHandler.post {
+                floatingManager?.onOrientationChanged()
+                watermarkManager?.reassert()
+            }
         }
     }
 

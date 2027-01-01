@@ -1,12 +1,10 @@
 package com.example.ui.screens
 
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -58,9 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +70,7 @@ import com.example.data.FormatUtils
 import com.example.data.ToolJobState
 import com.example.data.ToolType
 import com.example.media.NativeMediaProcessor
+import com.example.ui.components.TextureVideoPlayer
 import com.example.ui.components.hoverInteractive
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.LocalClearRecColors
@@ -337,7 +334,7 @@ private fun ToolWorkspaceDialog(
     val extra = LocalClearRecColors.current
 
     var durationMs by remember(uri) { mutableLongStateOf(5000L) }
-    var thumb by remember(uri) { mutableStateOf<Bitmap?>(null) }
+    var previewSeekMs by remember(uri) { mutableStateOf<Long?>(null) }
     var startFrac by remember(uri) { mutableFloatStateOf(0f) }
     var endFrac by remember(uri) { mutableFloatStateOf(1f) }
     var frameFrac by remember(uri) { mutableFloatStateOf(0.5f) }
@@ -346,15 +343,7 @@ private fun ToolWorkspaceDialog(
     var compressQuality by remember { mutableIntStateOf(65) }
 
     LaunchedEffect(uri) {
-        val dur = mediaProcessor.getVideoDurationMs(uri).coerceAtLeast(1000L)
-        durationMs = dur
-        thumb = mediaProcessor.loadFrameThumbnail(uri, (dur * 0.2f).toLong(), 420)
-    }
-
-    LaunchedEffect(frameFrac, tool) {
-        if (tool == ToolType.EXTRACT_FRAME) {
-            thumb = mediaProcessor.loadFrameThumbnail(uri, (durationMs * frameFrac).toLong(), 420)
-        }
+        durationMs = mediaProcessor.getVideoDurationMs(uri).coerceAtLeast(1000L)
     }
 
     val titleRes = when (tool) {
@@ -374,7 +363,11 @@ private fun ToolWorkspaceDialog(
             color = cs.surface,
             border = BorderStroke(1.dp, extra.borderSubtle)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp)
+            ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(titleRes), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = onDismiss) {
@@ -384,27 +377,15 @@ private fun ToolWorkspaceDialog(
 
                 Spacer(Modifier.height(10.dp))
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(168.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(cs.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    thumb?.let { bmp ->
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } ?: Text(
-                        FormatUtils.formatDuration(durationMs),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = cs.onSurfaceVariant
-                    )
-                }
+                TextureVideoPlayer(
+                    uri = uri,
+                    isAudioOnly = false,
+                    playerHeight = 196.dp,
+                    autoPlay = false,
+                    externalSeekMs = previewSeekMs,
+                    onSeekConsumed = { previewSeekMs = null },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Spacer(Modifier.height(14.dp))
 
@@ -413,9 +394,23 @@ private fun ToolWorkspaceDialog(
                         val startMs = (durationMs * startFrac).toLong()
                         val endMs = (durationMs * endFrac).toLong().coerceAtLeast(startMs + 500L)
                         Text("${stringResource(R.string.tool_start_sec)}: ${FormatUtils.formatDuration(startMs)}", style = MaterialTheme.typography.labelMedium)
-                        Slider(value = startFrac, onValueChange = { startFrac = it.coerceAtMost((endFrac - 0.05f).coerceAtLeast(0f)) })
+                        Slider(
+                            value = startFrac,
+                            onValueChange = {
+                                val next = it.coerceAtMost((endFrac - 0.05f).coerceAtLeast(0f))
+                                startFrac = next
+                                previewSeekMs = (durationMs * next).toLong()
+                            }
+                        )
                         Text("${stringResource(R.string.tool_end_sec)}: ${FormatUtils.formatDuration(endMs)}", style = MaterialTheme.typography.labelMedium)
-                        Slider(value = endFrac, onValueChange = { endFrac = it.coerceAtLeast((startFrac + 0.05f).coerceAtMost(1f)) })
+                        Slider(
+                            value = endFrac,
+                            onValueChange = {
+                                val next = it.coerceAtLeast((startFrac + 0.05f).coerceAtMost(1f))
+                                endFrac = next
+                                previewSeekMs = (durationMs * next).toLong()
+                            }
+                        )
                         if (tool == ToolType.GIF) {
                             Spacer(Modifier.height(6.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -444,7 +439,13 @@ private fun ToolWorkspaceDialog(
                     ToolType.EXTRACT_FRAME -> {
                         val frameMs = (durationMs * frameFrac).toLong()
                         Text("${stringResource(R.string.tool_frame_time)}: ${FormatUtils.formatDuration(frameMs)}", style = MaterialTheme.typography.labelMedium)
-                        Slider(value = frameFrac, onValueChange = { frameFrac = it })
+                        Slider(
+                            value = frameFrac,
+                            onValueChange = {
+                                frameFrac = it
+                                previewSeekMs = (durationMs * it).toLong()
+                            }
+                        )
                     }
                     ToolType.EXTRACT_AUDIO -> {
                         Text(FormatUtils.formatDuration(durationMs), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)

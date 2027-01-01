@@ -48,6 +48,7 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     private val app = application as ClearRecApp
     private val settingsStore = app.settingsDataStore
     private val mediaStoreRepo = app.mediaStoreRepository
+    private val trashStorage = app.trashStorage
     private val metaRepo = app.metadataRepository
     val mediaProcessor = app.mediaProcessor
 
@@ -57,6 +58,7 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     val sessionState: StateFlow<RecordingSessionState> = RecordingStateHolder.sessionState
 
     private val _rawMedia = MutableStateFlow<List<MediaItem>>(emptyList())
+    private val _trashedMedia = MutableStateFlow<List<MediaItem>>(emptyList())
     private val _storageFreeBytes = MutableStateFlow(0L)
     val storageFreeBytes: StateFlow<Long> = _storageFreeBytes.asStateFlow()
     private var lastMediaRefreshMs = 0L
@@ -64,16 +66,18 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
 
     val allMedia: StateFlow<List<MediaItem>> = combine(
         _rawMedia,
-        metaRepo.metadataFlow
-    ) { items, metaList ->
+        metaRepo.metadataFlow,
+        _trashedMedia
+    ) { items, metaList, trashedItems ->
         val metaMap = metaList.associateBy { it.uriString }
-        items.map { item ->
+        val activeItems = items.map { item ->
             val meta = metaMap[item.uri.toString()]
             item.copy(
                 isFavorite = meta?.isFavorite ?: false,
                 trashedAtMs = meta?.trashedAtMs
             )
         }
+        activeItems + trashedItems
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _libraryFilter = MutableStateFlow(MediaKind.VIDEO)
@@ -126,12 +130,29 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
             }
             val freeBytes = withContext(Dispatchers.IO) { mediaStoreRepo.getAvailableStorageBytes() }
             _storageFreeBytes.value = freeBytes
-            _rawMedia.value = mediaStoreRepo.loadAppMedia()
+
+            val loadedRaw = mediaStoreRepo.loadAppMedia()
+            // One-time auto-migration: move any legacy Room-trashed MediaStore items into private Trash vault
+            // so videos trashed on older versions immediately disappear from external players too.
+            val migratedUris = mutableSetOf<Uri>()
+            val currentMeta = metaRepo.metadataFlow.first().associateBy { it.uriString }
+            for (item in loadedRaw) {
+                val meta = currentMeta[item.uri.toString()]
+                if (meta?.trashedAtMs != null) {
+                    if (trashStorage.moveToTrash(item)) {
+                        metaRepo.removeMetadata(item.uri.toString())
+                        migratedUris += item.uri
+                    }
+                }
+            }
+            _rawMedia.value = if (migratedUris.isEmpty()) loadedRaw else loadedRaw.filterNot { it.uri in migratedUris }
+            _trashedMedia.value = trashStorage.loadTrashItems()
         }
     }
 
     private suspend fun purgeExpiredTrash(nowMs: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
         runCatching {
+            trashStorage.purgeExpired(nowMs)
             val cutoff = nowMs - MediaMetadataRepository.TRASH_RETENTION_MS
             val expired = metaRepo.getExpiredTrash(cutoff)
             expired.forEach { entity ->
@@ -448,50 +469,90 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
 
     // Library actions
     fun toggleFavorite(item: MediaItem) {
+        if (trashStorage.isTrashUri(item.uri)) return
         viewModelScope.launch {
             metaRepo.setFavorite(item.uri.toString(), !item.isFavorite, item.trashedAtMs)
         }
     }
 
     fun moveToTrash(items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        val targets = items.filterNot { trashStorage.isTrashUri(it.uri) }
+        if (targets.isEmpty()) return
+        val removedUris = targets.map { it.uri }.toSet()
+        _rawMedia.value = _rawMedia.value.filterNot { it.uri in removedUris }
         viewModelScope.launch {
-            items.forEach { metaRepo.moveToTrash(it.uri.toString(), it.isFavorite) }
+            targets.forEach { item ->
+                val moved = trashStorage.moveToTrash(item)
+                if (moved) {
+                    metaRepo.removeMetadata(item.uri.toString())
+                } else {
+                    // Graceful fallback if private copy fails (e.g., low storage)
+                    metaRepo.moveToTrash(item.uri.toString(), item.isFavorite)
+                }
+            }
+            _trashedMedia.value = trashStorage.loadTrashItems()
+            refreshMedia(force = true)
         }
     }
 
     fun restoreFromTrash(items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        val removedTrashUris = items.filter { trashStorage.isTrashUri(it.uri) }.map { it.uri }.toSet()
+        if (removedTrashUris.isNotEmpty()) {
+            _trashedMedia.value = _trashedMedia.value.filterNot { it.uri in removedTrashUris }
+        }
         viewModelScope.launch {
-            items.forEach { metaRepo.restoreFromTrash(it.uri.toString(), it.isFavorite) }
+            items.forEach { item ->
+                if (trashStorage.isTrashUri(item.uri)) {
+                    val restoredUri = trashStorage.restoreItem(item)
+                    if (restoredUri != null && item.isFavorite) {
+                        metaRepo.setFavorite(restoredUri.toString(), true, null)
+                    }
+                } else {
+                    metaRepo.restoreFromTrash(item.uri.toString(), item.isFavorite)
+                }
+            }
+            _trashedMedia.value = trashStorage.loadTrashItems()
+            refreshMedia(force = true)
         }
     }
 
     fun deleteForever(items: List<MediaItem>) {
         val removedUris = items.map { it.uri }.toSet()
         _rawMedia.value = _rawMedia.value.filterNot { it.uri in removedUris }
+        _trashedMedia.value = _trashedMedia.value.filterNot { it.uri in removedUris }
         viewModelScope.launch {
-            items.forEach {
-                mediaStoreRepo.deleteMedia(it.uri)
-                metaRepo.removeMetadata(it.uri.toString())
+            items.forEach { item ->
+                if (trashStorage.isTrashUri(item.uri)) {
+                    trashStorage.deleteForever(item)
+                } else {
+                    mediaStoreRepo.deleteMedia(item.uri)
+                    metaRepo.removeMetadata(item.uri.toString())
+                }
             }
-            refreshMedia()
+            refreshMedia(force = true)
         }
     }
 
     fun emptyTrash() {
-        val trashed = allMedia.value.filter { it.trashedAtMs != null }
-        val removedUris = trashed.map { it.uri }.toSet()
+        val legacyTrashed = allMedia.value.filter { it.trashedAtMs != null && !trashStorage.isTrashUri(it.uri) }
+        val removedUris = legacyTrashed.map { it.uri }.toSet()
         _rawMedia.value = _rawMedia.value.filterNot { it.uri in removedUris }
+        _trashedMedia.value = emptyList()
         viewModelScope.launch {
-            trashed.forEach {
+            trashStorage.emptyTrash()
+            legacyTrashed.forEach {
                 mediaStoreRepo.deleteMedia(it.uri)
                 metaRepo.removeMetadata(it.uri.toString())
             }
             metaRepo.clearTrashMetadata()
-            refreshMedia()
+            refreshMedia(force = true)
         }
     }
 
     fun renameItem(item: MediaItem, newBaseName: String) {
+        if (trashStorage.isTrashUri(item.uri)) return
         val ext = item.displayName.substringAfterLast('.', "")
         val clean = newBaseName.trim().ifBlank { return }
         val finalName = if (ext.isNotBlank() && !clean.endsWith(".$ext", true)) "$clean.$ext" else clean

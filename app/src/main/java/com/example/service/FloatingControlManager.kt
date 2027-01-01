@@ -133,6 +133,35 @@ class FloatingControlManager(
         }
     }
 
+    private fun getLiveScreenBounds(): Pair<Int, Int> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val b = windowManager.currentWindowMetrics.bounds
+            Pair(b.width(), b.height())
+        } else {
+            val dm = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getRealMetrics(dm)
+            Pair(dm.widthPixels, dm.heightPixels)
+        }
+    }
+
+    private fun clampToScreen(container: LinearLayout, lp: WindowManager.LayoutParams) {
+        val (screenW, screenH) = getLiveScreenBounds()
+        val w = container.width.takeIf { it > 0 } ?: 120
+        val h = container.height.takeIf { it > 0 } ?: 80
+        lp.x = lp.x.coerceIn(0, (screenW - w).coerceAtLeast(0))
+        lp.y = lp.y.coerceIn(0, (screenH - h).coerceAtLeast(0))
+    }
+
+    fun onOrientationChanged() {
+        val container = rootView ?: return
+        val lp = params ?: return
+        container.post {
+            clampToScreen(container, lp)
+            runCatching { windowManager.updateViewLayout(container, lp) }
+        }
+    }
+
     fun updateStatus(elapsedText: String, paused: Boolean) {
         elapsedLabel = elapsedText
         val pauseChanged = isPaused != paused
@@ -236,7 +265,7 @@ class FloatingControlManager(
         var touchY = 0f
         var moved = false
 
-        badge.setOnTouchListener { _, event ->
+        val dragTouchListener = android.view.View.OnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     initX = lp.x
@@ -252,6 +281,7 @@ class FloatingControlManager(
                     if (abs(dx) > 8 || abs(dy) > 8) moved = true
                     lp.x = initX + dx
                     lp.y = initY + dy
+                    clampToScreen(container, lp)
                     runCatching { windowManager.updateViewLayout(container, lp) }
                     true
                 }
@@ -259,9 +289,12 @@ class FloatingControlManager(
                     if (!moved) {
                         expanded = !expanded
                         renderContent()
+                        container.post {
+                            clampToScreen(container, lp)
+                            runCatching { windowManager.updateViewLayout(container, lp) }
+                        }
                     } else {
-                        val screenW = context.resources.displayMetrics.widthPixels
-                        lp.x = if (lp.x + container.width / 2 < screenW / 2) dp(8) else screenW - container.width - dp(8)
+                        clampToScreen(container, lp)
                         runCatching { windowManager.updateViewLayout(container, lp) }
                     }
                     true
@@ -269,6 +302,8 @@ class FloatingControlManager(
                 else -> false
             }
         }
+        badge.setOnTouchListener(dragTouchListener)
+        container.setOnTouchListener(dragTouchListener)
         container.addView(badge)
 
         if (expanded) {

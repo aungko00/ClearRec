@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,10 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Brush
@@ -77,6 +74,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.components.hoverInteractive
 import com.example.R
 import com.example.data.AudioSourceMode
@@ -84,6 +82,7 @@ import com.example.data.FormatUtils
 import com.example.data.QualityPreset
 import com.example.data.RecordingConfig
 import com.example.data.RecordingSessionState
+import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.LocalClearRecColors
 import com.example.ui.theme.ThemeMode
 
@@ -529,37 +528,45 @@ fun RecordScreen(
             Spacer(Modifier.height(12.dp))
 
             Column(modifier = Modifier.fillMaxWidth()) {
-            // Quality Presets Strip
+            // Quality Presets Strip — all 5 fit cleanly without horizontal scrolling
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 PresetChip(
                     label = stringResource(R.string.studio_preset_standard),
+                    spec = "1080p·30",
                     selected = config.activePresetName == QualityPreset.STANDARD.name,
-                    onClick = { onPresetSelected(QualityPreset.STANDARD) }
+                    onClick = { onPresetSelected(QualityPreset.STANDARD) },
+                    modifier = Modifier.weight(1f)
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_game),
+                    spec = "1080p·60",
                     selected = config.activePresetName == QualityPreset.GAME_60.name,
-                    onClick = { onPresetSelected(QualityPreset.GAME_60) }
+                    onClick = { onPresetSelected(QualityPreset.GAME_60) },
+                    modifier = Modifier.weight(1f)
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_ultra),
+                    spec = "1440p·60",
                     selected = config.activePresetName == QualityPreset.ULTRA.name,
-                    onClick = { onPresetSelected(QualityPreset.ULTRA) }
+                    onClick = { onPresetSelected(QualityPreset.ULTRA) },
+                    modifier = Modifier.weight(1f)
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_eco),
+                    spec = "480p·24",
                     selected = config.activePresetName == QualityPreset.ECO_480.name,
-                    onClick = { onPresetSelected(QualityPreset.ECO_480) }
+                    onClick = { onPresetSelected(QualityPreset.ECO_480) },
+                    modifier = Modifier.weight(1f)
                 )
                 PresetChip(
                     label = stringResource(R.string.studio_preset_compact),
+                    spec = "720p·30",
                     selected = config.activePresetName == QualityPreset.COMPACT.name,
-                    onClick = { onPresetSelected(QualityPreset.COMPACT) }
+                    onClick = { onPresetSelected(QualityPreset.COMPACT) },
+                    modifier = Modifier.weight(1f)
                 )
             }
 
@@ -688,8 +695,10 @@ fun RecordScreen(
 @Composable
 private fun PresetChip(
     label: String,
+    spec: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
@@ -697,22 +706,44 @@ private fun PresetChip(
     Surface(
         onClick = onClick,
         interactionSource = interaction,
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) cs.primary else cs.surface,
-        border = BorderStroke(1.dp, if (selected) cs.primary else extra.borderSubtle),
-        modifier = Modifier
-            .height(48.dp)
-            .hoverInteractive(interaction, cornerRadius = 10.dp, hoverBorderColor = cs.primary)
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) cs.primaryContainer else cs.surface,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) cs.primary else extra.borderSubtle
+        ),
+        modifier = modifier
+            .height(54.dp)
+            .hoverInteractive(interaction, cornerRadius = 12.dp, hoverBorderColor = cs.primary)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 16.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) cs.onPrimary else cs.onSurface,
-                maxLines = 1
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 11.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    lineHeight = 13.sp
+                ),
+                color = if (selected) cs.onPrimaryContainer else cs.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = spec,
+                fontFamily = JetBrainsMono,
+                fontSize = 8.5.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) cs.primary else cs.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

@@ -6,6 +6,7 @@ import com.example.data.MediaMetadataRepository
 import com.example.data.MediaStoreRepository
 import com.example.data.RecordingConfig
 import com.example.data.SettingsDataStore
+import com.example.data.TrashStorage
 import com.example.media.NativeMediaProcessor
 import com.example.update.UpdateCheckJobService
 
@@ -15,6 +16,8 @@ class ClearRecApp : Application() {
     lateinit var initialConfig: RecordingConfig
         private set
     lateinit var mediaStoreRepository: MediaStoreRepository
+        private set
+    lateinit var trashStorage: TrashStorage
         private set
     lateinit var metadataRepository: MediaMetadataRepository
         private set
@@ -26,6 +29,7 @@ class ClearRecApp : Application() {
         settingsDataStore = SettingsDataStore(this)
         initialConfig = settingsDataStore.readInitialConfigSync()
         mediaStoreRepository = MediaStoreRepository(this)
+        trashStorage = TrashStorage(this, mediaStoreRepository)
         val db = ClearRecDatabase.getInstance(this)
         metadataRepository = MediaMetadataRepository(db.mediaMetadataDao())
         mediaProcessor = NativeMediaProcessor(this, mediaStoreRepository)

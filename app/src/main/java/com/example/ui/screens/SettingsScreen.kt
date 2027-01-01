@@ -7,6 +7,12 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,6 +73,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +82,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -149,10 +157,26 @@ fun SettingsScreen(
     onSkipUpdateVersion: (Int) -> Unit = {},
     onInstallDownloadedApk: (File) -> Unit = {},
     onResetUpdateState: () -> Unit = {},
+    isActive: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
+
+    val pulseAlphaState: State<Float>? = if (isActive) {
+        val badgePulse = rememberInfiniteTransition(label = "badgePulse")
+        badgePulse.animateFloat(
+            initialValue = 0.56f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "badgePulseAlpha"
+        )
+    } else {
+        null
+    }
 
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showPrefixDialog by remember { mutableStateOf(false) }
@@ -275,7 +299,8 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_theme),
                     options = themeOptions,
                     selectedValue = config.themeMode,
-                    onSelect = onSetThemeMode
+                    onSelect = onSetThemeMode,
+                    pulseAlphaState = pulseAlphaState
                 )
                 SettingsDivider()
                 LanguageDropdownCard(
@@ -283,6 +308,7 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_language),
                     selectedTag = config.languageTag,
                     onSelect = onSetLanguageTag,
+                    pulseAlphaState = pulseAlphaState,
                     testTag = "dropdown_language"
                 )
             }
@@ -301,6 +327,7 @@ fun SettingsScreen(
                     options = resolutionOptions,
                     selectedValue = config.resolution,
                     onSelect = onSetResolution,
+                    pulseAlphaState = pulseAlphaState,
                     testTag = "dropdown_resolution"
                 )
                 SettingsDivider()
@@ -310,6 +337,7 @@ fun SettingsScreen(
                     options = fpsOptions,
                     selectedValue = config.fps,
                     onSelect = onSetFps,
+                    pulseAlphaState = pulseAlphaState,
                     testTag = "dropdown_fps"
                 )
                 SettingsDivider()
@@ -321,6 +349,7 @@ fun SettingsScreen(
                     selectedValue = nearestBitrate,
                     overrideTitle = "${config.bitrateMbps} Mbps",
                     onSelect = onSetBitrate,
+                    pulseAlphaState = pulseAlphaState,
                     testTag = "dropdown_bitrate"
                 )
                 Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
@@ -336,7 +365,8 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_codec),
                     options = codecOptions,
                     selectedValue = config.useHevc,
-                    onSelect = onSetUseHevc
+                    onSelect = onSetUseHevc,
+                    pulseAlphaState = pulseAlphaState
                 )
                 SettingsDivider()
                 RecommendedDropdownCard(
@@ -344,7 +374,8 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_orientation),
                     options = orientationOptions,
                     selectedValue = config.orientation,
-                    onSelect = onSetOrientation
+                    onSelect = onSetOrientation,
+                    pulseAlphaState = pulseAlphaState
                 )
             }
 
@@ -361,7 +392,8 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_audio_source),
                     options = audioSourceOptions,
                     selectedValue = config.audioSource,
-                    onSelect = onSetAudioSource
+                    onSelect = onSetAudioSource,
+                    pulseAlphaState = pulseAlphaState
                 )
                 SettingsDivider()
                 RecommendedDropdownCard(
@@ -369,7 +401,8 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_audio_bitrate),
                     options = audioBitrateOptions,
                     selectedValue = config.audioBitrateKbps,
-                    onSelect = onSetAudioBitrate
+                    onSelect = onSetAudioBitrate,
+                    pulseAlphaState = pulseAlphaState
                 )
             }
 
@@ -422,7 +455,8 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_countdown),
                     options = countdownOptions,
                     selectedValue = config.countdownSec,
-                    onSelect = onSetCountdown
+                    onSelect = onSetCountdown,
+                    pulseAlphaState = pulseAlphaState
                 )
                 SettingsDivider()
                 RecommendedDropdownCard(
@@ -430,7 +464,8 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_facecam_shape),
                     options = facecamShapeOptions,
                     selectedValue = config.facecamShape,
-                    onSelect = onSetFacecamShape
+                    onSelect = onSetFacecamShape,
+                    pulseAlphaState = pulseAlphaState
                 )
                 SettingsDivider()
                 LockedInfoRow(
@@ -559,6 +594,7 @@ private fun <T> RecommendedDropdownCard(
     selectedValue: T,
     onSelect: (T) -> Unit,
     overrideTitle: String? = null,
+    pulseAlphaState: State<Float>? = null,
     testTag: String? = null
 ) {
     val cs = MaterialTheme.colorScheme
@@ -605,7 +641,12 @@ private fun <T> RecommendedDropdownCard(
                     color = cs.onSurface
                 )
                 Spacer(Modifier.width(8.dp))
-                RecommendationPill(text = selectedOption.badge, tone = selectedOption.tone, modifier = Modifier.weight(1f, fill = false))
+                RecommendationPill(
+                    text = selectedOption.badge,
+                    tone = selectedOption.tone,
+                    pulseAlphaState = pulseAlphaState,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
                 Spacer(Modifier.weight(1f))
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
@@ -670,7 +711,11 @@ private fun <T> RecommendedDropdownCard(
                                     }
                                 }
                                 Spacer(Modifier.height(5.dp))
-                                RecommendationPill(text = opt.badge, tone = opt.tone)
+                                RecommendationPill(
+                                    text = opt.badge,
+                                    tone = opt.tone,
+                                    pulseAlphaState = pulseAlphaState
+                                )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = opt.description,
@@ -687,26 +732,33 @@ private fun <T> RecommendedDropdownCard(
 }
 
 @Composable
-private fun RecommendationPill(text: String, tone: BadgeTone, modifier: Modifier = Modifier) {
+private fun RecommendationPill(
+    text: String,
+    tone: BadgeTone,
+    pulseAlphaState: State<Float>? = null,
+    modifier: Modifier = Modifier
+) {
     val extra = LocalClearRecColors.current
     val accent = when (tone) {
-        BadgeTone.RECOMMENDED -> if (extra.isDark) Color(0xFF4ADE80) else Color(0xFF047857)
-        BadgeTone.BALANCED -> if (extra.isDark) Color(0xFF38BDF8) else Color(0xFF0369A1)
-        BadgeTone.PRO -> if (extra.isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
-        BadgeTone.LIGHT -> if (extra.isDark) Color(0xFFBEF264) else Color(0xFF3F6212)
+        BadgeTone.RECOMMENDED -> if (extra.isDark) Color(0xFF00F59B) else Color(0xFF009955)
+        BadgeTone.BALANCED -> if (extra.isDark) Color(0xFF38E8FF) else Color(0xFF0077CC)
+        BadgeTone.PRO -> if (extra.isDark) Color(0xFFFFD633) else Color(0xFFD97706)
+        BadgeTone.LIGHT -> if (extra.isDark) Color(0xFFB8FF4D) else Color(0xFF4D9400)
     }
     Surface(
         shape = RoundedCornerShape(7.dp),
-        color = accent.copy(alpha = if (extra.isDark) 0.22f else 0.14f),
-        border = BorderStroke(1.dp, accent.copy(alpha = if (extra.isDark) 0.72f else 0.60f)),
-        modifier = modifier
+        color = accent.copy(alpha = if (extra.isDark) 0.24f else 0.16f),
+        border = BorderStroke(1.2.dp, accent.copy(alpha = if (extra.isDark) 0.88f else 0.78f)),
+        modifier = modifier.graphicsLayer {
+            alpha = pulseAlphaState?.value ?: 1f
+        }
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.25.sp
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.3.sp
             ),
             color = accent,
             maxLines = 1,
@@ -819,6 +871,7 @@ private fun LanguageDropdownCard(
     label: String,
     selectedTag: String,
     onSelect: (String) -> Unit,
+    pulseAlphaState: State<Float>? = null,
     testTag: String? = null
 ) {
     val cs = MaterialTheme.colorScheme
@@ -878,6 +931,7 @@ private fun LanguageDropdownCard(
                 RecommendationPill(
                     text = selectedLang.tag.uppercase(),
                     tone = BadgeTone.BALANCED,
+                    pulseAlphaState = pulseAlphaState,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(Modifier.weight(1f))

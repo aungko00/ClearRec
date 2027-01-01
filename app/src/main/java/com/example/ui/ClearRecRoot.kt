@@ -338,6 +338,7 @@ fun ClearRecRoot(
                                             )
                                             else -> SettingsScreen(
                                                 config = config,
+                                                isActive = isActive,
                                                 onSetResolution = viewModel::setResolution,
                                                 onSetFps = viewModel::setFps,
                                                 onSetBitrate = viewModel::setBitrate,
