@@ -144,9 +144,8 @@ fun SettingsScreen(
     updateState: UpdateState = UpdateState.Idle,
     onCheckUpdates: () -> Unit = {},
     onDownloadInstallUpdate: (UpdateInfo) -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
     onInstallDownloadedApk: (File) -> Unit = {},
-    onSaveGithubToken: (String) -> Unit = {},
-    onClearGithubToken: () -> Unit = {},
     onResetUpdateState: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -531,14 +530,10 @@ fun SettingsScreen(
     if (showUpdateDialog) {
         AppUpdateDialog(
             state = updateState,
-            savedToken = config.githubUpdateToken,
             onCheck = onCheckUpdates,
             onDownloadInstall = onDownloadInstallUpdate,
+            onCancelDownload = onCancelUpdateDownload,
             onInstallNow = onInstallDownloadedApk,
-            onSaveTokenAndCheck = { token ->
-                onSaveGithubToken(token)
-            },
-            onClearToken = onClearGithubToken,
             onDismiss = {
                 showUpdateDialog = false
                 if (updateState !is UpdateState.UpdateAvailable) {

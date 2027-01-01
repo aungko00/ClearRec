@@ -2,7 +2,6 @@ package com.example.ui.components
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,8 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -30,22 +28,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -62,21 +54,15 @@ import java.io.File
 @Composable
 fun AppUpdateDialog(
     state: UpdateState,
-    savedToken: String,
     onCheck: () -> Unit,
     onDownloadInstall: (UpdateInfo) -> Unit,
+    onCancelDownload: () -> Unit,
     onInstallNow: (File) -> Unit,
-    onSaveTokenAndCheck: (String) -> Unit,
-    onClearToken: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
-    var showTokenEditor by remember(state) {
-        mutableStateOf(state is UpdateState.PrivateRepoNeedsToken)
-    }
-    var tokenDraft by remember(savedToken) { mutableStateOf(savedToken) }
 
     Dialog(
         onDismissRequest = {
@@ -155,7 +141,7 @@ fun AppUpdateDialog(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.padding(vertical = 8.dp)
+                            modifier = Modifier.padding(vertical = 10.dp)
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
                             Text(
@@ -211,13 +197,15 @@ fun AppUpdateDialog(
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = cs.onSurface
                                 )
-                                if (info.sizeBytes > 0L) {
-                                    Text(
-                                        text = "${info.apkName} · ${FormatUtils.formatBytes(info.sizeBytes)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = cs.onSurfaceVariant
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(
+                                        R.string.update_version_compare,
+                                        BuildConfig.VERSION_NAME,
+                                        info.versionName
+                                    ) + if (info.sizeBytes > 0L) " · ${FormatUtils.formatBytes(info.sizeBytes)}" else "",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onSurfaceVariant
+                                )
                                 if (info.releaseNotes.isNotBlank()) {
                                     Spacer(Modifier.height(2.dp))
                                     Text(
@@ -245,15 +233,27 @@ fun AppUpdateDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant
                         )
-                        Button(
-                            onClick = { onDownloadInstall(info) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("update_download_install_button")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.update_download_install))
+                            TextButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.testTag("update_later_button")
+                            ) {
+                                Text(stringResource(R.string.update_later))
+                            }
+                            Button(
+                                onClick = { onDownloadInstall(info) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("update_download_install_button")
+                            ) {
+                                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.update_download_install))
+                            }
                         }
                     }
 
@@ -277,6 +277,14 @@ fun AppUpdateDialog(
                         } else {
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         }
+                        OutlinedButton(
+                            onClick = onCancelDownload,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("update_cancel_download_button")
+                        ) {
+                            Text(stringResource(R.string.update_cancel))
+                        }
                     }
 
                     is UpdateState.ReadyToInstall -> {
@@ -286,12 +294,27 @@ fun AppUpdateDialog(
                             border = BorderStroke(1.dp, extra.statusReady.copy(alpha = 0.5f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = stringResource(R.string.update_install_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = cs.onSurface,
-                                modifier = Modifier.padding(12.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = extra.statusReady)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    if (state.info.sha256.isNotEmpty()) {
+                                        Text(
+                                            text = stringResource(R.string.update_verified),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = extra.statusReady
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.update_install_hint),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = cs.onSurface
+                                    )
+                                }
+                            }
                         }
                         Button(
                             onClick = { onInstallNow(state.apkFile) },
@@ -303,11 +326,11 @@ fun AppUpdateDialog(
                         }
                     }
 
-                    UpdateState.PrivateRepoNeedsToken -> {
+                    UpdateState.NoReleaseYet -> {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = cs.tertiaryContainer.copy(alpha = 0.35f),
-                            border = BorderStroke(1.dp, cs.tertiary.copy(alpha = 0.5f)),
+                            color = cs.surfaceVariant.copy(alpha = 0.65f),
+                            border = BorderStroke(1.dp, extra.borderSubtle),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -315,20 +338,19 @@ fun AppUpdateDialog(
                                 verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(Icons.Outlined.Lock, contentDescription = null, tint = cs.tertiary, modifier = Modifier.size(20.dp))
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.update_private_title),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = cs.onSurface
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.update_private_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = cs.onSurfaceVariant
-                                    )
-                                }
+                                Icon(Icons.Outlined.Info, contentDescription = null, tint = cs.secondary, modifier = Modifier.size(20.dp))
+                                Text(
+                                    text = stringResource(R.string.update_no_release),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cs.onSurfaceVariant
+                                )
                             }
+                        }
+                        OutlinedButton(
+                            onClick = onCheck,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.update_check))
                         }
                     }
 
@@ -361,54 +383,7 @@ fun AppUpdateDialog(
                     }
                 }
 
-                // Collapsible private-repo GitHub token section
                 if (state !is UpdateState.Downloading) {
-                    TextButton(
-                        onClick = { showTokenEditor = !showTokenEditor },
-                        modifier = Modifier.align(Alignment.Start)
-                    ) {
-                        Icon(Icons.Outlined.Key, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.update_token_toggle), style = MaterialTheme.typography.labelMedium)
-                    }
-
-                    AnimatedVisibility(visible = showTokenEditor) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = tokenDraft,
-                                onValueChange = { tokenDraft = it },
-                                label = { Text(stringResource(R.string.update_token_label)) },
-                                singleLine = true,
-                                visualTransformation = PasswordVisualTransformation(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("update_token_input")
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                if (savedToken.isNotBlank()) {
-                                    TextButton(
-                                        onClick = {
-                                            tokenDraft = ""
-                                            onClearToken()
-                                        }
-                                    ) {
-                                        Text(stringResource(R.string.update_token_clear), color = cs.error)
-                                    }
-                                }
-                                Spacer(Modifier.weight(1f))
-                                Button(
-                                    onClick = { onSaveTokenAndCheck(tokenDraft) },
-                                    modifier = Modifier.testTag("update_token_save_button")
-                                ) {
-                                    Text(stringResource(R.string.update_token_save))
-                                }
-                            }
-                        }
-                    }
-
                     OutlinedButton(
                         onClick = {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdateManager.RELEASES_PAGE_URL))

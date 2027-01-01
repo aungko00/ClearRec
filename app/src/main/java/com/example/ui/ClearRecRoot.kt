@@ -58,6 +58,7 @@ import com.example.ui.screens.PermissionsGateScreen
 import com.example.ui.screens.RecordScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.ToolsScreen
+import com.example.ui.components.AppUpdateDialog
 import com.example.ui.screens.readPermissionSnapshot
 import com.example.ui.theme.ClearRecTheme
 import com.example.ui.theme.ThemeMode
@@ -92,6 +93,7 @@ fun ClearRecRoot(
     val isGridView by viewModel.isGridView.collectAsStateWithLifecycle()
     val toolJob by viewModel.toolJob.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val autoPromptUpdate by viewModel.autoPromptUpdate.collectAsStateWithLifecycle()
     val hasUpdateBadge = updateState is UpdateState.UpdateAvailable
 
     val baseContext = LocalContext.current
@@ -272,12 +274,8 @@ fun ClearRecRoot(
                             updateState = updateState,
                             onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
                             onDownloadInstallUpdate = viewModel::downloadAndInstallUpdate,
+                            onCancelUpdateDownload = viewModel::cancelUpdateDownload,
                             onInstallDownloadedApk = viewModel::installDownloadedApk,
-                            onSaveGithubToken = { token ->
-                                viewModel.setGithubUpdateToken(token)
-                                viewModel.checkForUpdates(silent = false, tokenOverride = token)
-                            },
-                            onClearGithubToken = { viewModel.setGithubUpdateToken("") },
                             onResetUpdateState = viewModel::resetUpdateState,
                             modifier = mod
                         )
@@ -370,6 +368,21 @@ fun ClearRecRoot(
                     }
                 }
             }
+            }
+            if (!showGate && autoPromptUpdate && (
+                updateState is UpdateState.UpdateAvailable ||
+                updateState is UpdateState.Downloading ||
+                updateState is UpdateState.ReadyToInstall ||
+                updateState is UpdateState.Error
+            )) {
+                AppUpdateDialog(
+                    state = updateState,
+                    onCheck = { viewModel.checkForUpdates(silent = false) },
+                    onDownloadInstall = viewModel::downloadAndInstallUpdate,
+                    onCancelDownload = viewModel::cancelUpdateDownload,
+                    onInstallNow = viewModel::installDownloadedApk,
+                    onDismiss = viewModel::dismissAutoUpdatePrompt
+                )
             }
         }
     }

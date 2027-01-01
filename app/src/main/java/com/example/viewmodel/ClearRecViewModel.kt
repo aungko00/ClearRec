@@ -29,12 +29,12 @@ import com.example.util.UpdateInfo
 import com.example.util.UpdateState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -91,6 +91,8 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+    private val _autoPromptUpdate = MutableStateFlow(false)
+    val autoPromptUpdate: StateFlow<Boolean> = _autoPromptUpdate.asStateFlow()
     private var updateJob: Job? = null
 
     init {
@@ -100,10 +102,7 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
                 if (it > 0L) refreshMedia()
             }
         }
-        viewModelScope.launch {
-            val savedToken = settingsStore.configFlow.first().githubUpdateToken
-            checkForUpdates(silent = true, tokenOverride = savedToken)
-        }
+        checkForUpdates(silent = true)
     }
 
     fun refreshMedia() {
@@ -165,23 +164,20 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
         LocaleHelper.applySystemLocaleIfSupported(app, tag)
     }
 
-    fun setGithubUpdateToken(token: String) {
-        updateConfig { it.copy(githubUpdateToken = token.trim()) }
-    }
-
-    // GitHub Releases In-App Updater
-    fun checkForUpdates(silent: Boolean = false, tokenOverride: String? = null) {
+    // Public GitHub Releases In-App Updater (no token required)
+    fun checkForUpdates(silent: Boolean = false) {
         if (_updateState.value is UpdateState.Checking || _updateState.value is UpdateState.Downloading) return
         if (!silent) {
             _updateState.value = UpdateState.Checking
         }
         updateJob?.cancel()
         updateJob = viewModelScope.launch {
-            val token = tokenOverride ?: config.value.githubUpdateToken
-            val result = AppUpdateManager.checkForUpdate(token)
-            if (silent && result !is UpdateState.UpdateAvailable) {
-                // Keep UI quiet on background launch check when up-to-date, offline, or private repo
-                _updateState.value = UpdateState.Idle
+            val result = AppUpdateManager.checkForUpdate()
+            if (silent) {
+                if (result is UpdateState.UpdateAvailable) {
+                    _updateState.value = result
+                    _autoPromptUpdate.value = true
+                }
             } else {
                 _updateState.value = result
             }
@@ -191,12 +187,16 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
     fun downloadAndInstallUpdate(info: UpdateInfo) {
         if (_updateState.value is UpdateState.Downloading) return
         updateJob?.cancel()
-        _updateState.value = UpdateState.Downloading(info, progress = 0f, downloadedBytes = 0L, totalBytes = info.sizeBytes)
+        _updateState.value = UpdateState.Downloading(
+            info = info,
+            progress = 0f,
+            downloadedBytes = 0L,
+            totalBytes = info.sizeBytes
+        )
         updateJob = viewModelScope.launch {
             val result = AppUpdateManager.downloadApk(
                 context = app,
-                info = info,
-                token = config.value.githubUpdateToken
+                info = info
             ) { progress, downloaded, total ->
                 _updateState.value = UpdateState.Downloading(info, progress, downloaded, total)
             }
@@ -204,9 +204,26 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
                 _updateState.value = UpdateState.ReadyToInstall(info, file)
                 AppUpdateManager.installApk(app, file)
             }.onFailure { err ->
-                _updateState.value = UpdateState.Error(err.localizedMessage ?: "Download failed")
+                if (err is CancellationException) {
+                    _updateState.value = UpdateState.UpdateAvailable(info)
+                } else {
+                    _updateState.value = UpdateState.Error(err.localizedMessage ?: "Download failed")
+                }
             }
         }
+    }
+
+    fun cancelUpdateDownload() {
+        val current = _updateState.value
+        if (current is UpdateState.Downloading) {
+            updateJob?.cancel()
+            updateJob = null
+            _updateState.value = UpdateState.UpdateAvailable(current.info)
+        }
+    }
+
+    fun dismissAutoUpdatePrompt() {
+        _autoPromptUpdate.value = false
     }
 
     fun installDownloadedApk(file: File) {

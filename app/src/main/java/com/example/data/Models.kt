@@ -94,8 +94,7 @@ data class RecordingConfig(
     val watermarkText: String = "ClearRec",
     val filePrefix: String = "ClearRec",
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val languageTag: String = "system",
-    val githubUpdateToken: String = ""
+    val languageTag: String = "system"
 )
 
 data class MediaItem(

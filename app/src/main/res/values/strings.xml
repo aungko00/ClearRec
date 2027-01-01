@@ -262,12 +262,11 @@
     <string name="update_install_now">Install Update</string>
     <string name="update_install_hint">Tap Install to update in-place without losing recordings or settings.</string>
     <string name="update_open_releases">Open GitHub Releases</string>
-    <string name="update_private_title">Private Repository</string>
-    <string name="update_private_hint">ClearRec repo is private. Add a GitHub Token (read-only Contents) to enable 1-tap in-app updates, or tap Open GitHub Releases to download the APK directly (no ZIP).</string>
-    <string name="update_token_label">GitHub Token (stored on device only)</string>
-    <string name="update_token_save">Save &amp; Check</string>
-    <string name="update_token_clear">Clear Token</string>
-    <string name="update_token_toggle">Private repo token settings</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Cancel Download</string>
+    <string name="update_version_compare">v%1$s → v%2$s</string>
+    <string name="update_verified">SHA-256 verified</string>
+    <string name="update_no_release">No GitHub Release published yet. Run the GitHub Actions workflow once to publish ClearRec-debug.apk.</string>
     <string name="update_install_perm_needed">Allow “Install unknown apps” for ClearRec to install updates directly.</string>
     <string name="update_badge_new">NEW</string>
     <string name="update_release_notes">Release Notes</string>

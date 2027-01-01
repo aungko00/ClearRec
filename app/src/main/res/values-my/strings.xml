@@ -254,12 +254,11 @@
     <string name="update_install_now">ယခု Install တင်မည်</string>
     <string name="update_install_hint">ဗီဒီယိုနှင့် Setting များ မပျက်ဘဲ တိုက်ရိုက် Update တင်နိုင်ပါသည်။</string>
     <string name="update_open_releases">GitHub Releases ဖွင့်မည်</string>
-    <string name="update_private_title">Private Repo ဖြစ်နေပါသည်</string>
-    <string name="update_private_hint">ClearRec repo သည် Private ဖြစ်သောကြောင့် App အတွင်းမှ တိုက်ရိုက် Update ဆွဲရန် GitHub Token ထည့်သွင်းနိုင်ပါသည်။ သို့မဟုတ် GitHub Releases ကိုဖွင့်၍ APK ကို တိုက်ရိုက်ဒေါင်းနိုင်ပါသည် (ZIP ဖြည်စရာမလိုပါ)။</string>
-    <string name="update_token_label">GitHub Token (ဖုန်းထဲတွင်သာ သိမ်းမည်)</string>
-    <string name="update_token_save">သိမ်းပြီး စစ်ဆေးမည်</string>
-    <string name="update_token_clear">Token ဖျက်မည်</string>
-    <string name="update_token_toggle">Private Repo Token ထည့်ရန်</string>
+    <string name="update_later">နောက်မှ</string>
+    <string name="update_cancel">ဒေါင်းလုဒ် ရပ်မည်</string>
+    <string name="update_version_compare">v%1$s → v%2$s</string>
+    <string name="update_verified">SHA-256 စစ်ဆေးပြီး</string>
+    <string name="update_no_release">GitHub Release မတင်ရသေးပါ။ GitHub Actions ကို တစ်ကြိမ် run ပြီး ClearRec-debug.apk ထုတ်ပေးပါ။</string>
     <string name="update_install_perm_needed">တိုက်ရိုက် Update တင်နိုင်ရန် “Install unknown apps” ခွင့်ပြုချက် ဖွင့်ပေးပါ။</string>
     <string name="update_badge_new">အသစ်</string>
     <string name="update_release_notes">ပြောင်းလဲမှုမှတ်တမ်း</string>

@@ -39,7 +39,6 @@ class SettingsDataStore(private val context: Context) {
         val FILE_PREFIX = stringPreferencesKey("file_prefix")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE_TAG = stringPreferencesKey("language_tag")
-        val GITHUB_UPDATE_TOKEN = stringPreferencesKey("github_update_token")
     }
 
     val configFlow: Flow<RecordingConfig> = context.clearRecDataStore.data.map { prefs ->
@@ -64,8 +63,7 @@ class SettingsDataStore(private val context: Context) {
             watermarkText = prefs[Keys.WATERMARK_TEXT] ?: "ClearRec",
             filePrefix = prefs[Keys.FILE_PREFIX] ?: "ClearRec",
             themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.DARK),
-            languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system",
-            githubUpdateToken = prefs[Keys.GITHUB_UPDATE_TOKEN] ?: ""
+            languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system"
         )
     }
 
@@ -92,8 +90,7 @@ class SettingsDataStore(private val context: Context) {
                 watermarkText = prefs[Keys.WATERMARK_TEXT] ?: "ClearRec",
                 filePrefix = prefs[Keys.FILE_PREFIX] ?: "ClearRec",
                 themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.DARK),
-                languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system",
-                githubUpdateToken = prefs[Keys.GITHUB_UPDATE_TOKEN] ?: ""
+                languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system"
             )
             val next = transform(current)
             prefs[Keys.RESOLUTION] = next.resolution.name
@@ -117,7 +114,6 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.FILE_PREFIX] = next.filePrefix
             prefs[Keys.THEME_MODE] = next.themeMode.name
             prefs[Keys.LANGUAGE_TAG] = next.languageTag
-            prefs[Keys.GITHUB_UPDATE_TOKEN] = next.githubUpdateToken
         }
     }
 
