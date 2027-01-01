@@ -230,53 +230,67 @@ object AppUpdateManager {
             require(isAllowedUrl(info.downloadUrl)) { "Blocked untrusted download host" }
             dir.listFiles()?.forEach { if (it.isFile) it.delete() }
 
-            val conn = openFollowRedirects(info.downloadUrl, accept = "application/vnd.android.package-archive,*/*")
-                ?: throw IllegalStateException("Download connection failed")
-            try {
-                if (conn.responseCode !in 200..299) {
-                    throw IllegalStateException("Download failed (HTTP ${conn.responseCode})")
-                }
-                val total = conn.contentLengthLong.takeIf { it > 0L } ?: info.sizeBytes
-                val digest = MessageDigest.getInstance("SHA-256")
-                var downloaded = 0L
-                val buf = ByteArray(16 * 1024)
-                var lastEmitMs = 0L
+            var lastError: Throwable? = null
+            for (attempt in 1..3) {
+                currentCoroutineContext().ensureActive()
+                val attemptResult = runCatching {
+                    val conn = openFollowRedirects(
+                        info.downloadUrl,
+                        accept = "application/vnd.android.package-archive,*/*"
+                    ) ?: throw IllegalStateException("Download connection failed")
+                    try {
+                        if (conn.responseCode !in 200..299) {
+                            throw IllegalStateException("Download failed (HTTP ${conn.responseCode})")
+                        }
+                        val total = conn.contentLengthLong.takeIf { it > 0L } ?: info.sizeBytes
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        var downloaded = 0L
+                        val buf = ByteArray(16 * 1024)
+                        var lastEmitMs = 0L
 
-                BufferedInputStream(conn.inputStream).use { input ->
-                    FileOutputStream(temp).use { output ->
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val read = input.read(buf)
-                            if (read <= 0) break
-                            output.write(buf, 0, read)
-                            digest.update(buf, 0, read)
-                            downloaded += read
-                            val now = System.currentTimeMillis()
-                            if (now - lastEmitMs >= PROGRESS_EMIT_INTERVAL_MS || (total > 0L && downloaded >= total)) {
-                                lastEmitMs = now
-                                val p = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-                                onProgress(p, downloaded, total)
+                        BufferedInputStream(conn.inputStream).use { input ->
+                            FileOutputStream(temp).use { output ->
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val read = input.read(buf)
+                                    if (read <= 0) break
+                                    output.write(buf, 0, read)
+                                    digest.update(buf, 0, read)
+                                    downloaded += read
+                                    val now = System.currentTimeMillis()
+                                    if (now - lastEmitMs >= PROGRESS_EMIT_INTERVAL_MS || (total > 0L && downloaded >= total)) {
+                                        lastEmitMs = now
+                                        val p = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+                                        onProgress(p, downloaded, total)
+                                    }
+                                }
+                                output.fd.sync()
                             }
                         }
-                        output.fd.sync()
+
+                        if (info.sha256.isNotEmpty()) {
+                            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                            if (!actual.equals(info.sha256, ignoreCase = true)) {
+                                temp.delete()
+                                throw SecurityException("APK checksum mismatch — retrying")
+                            }
+                        }
+
+                        if (target.exists()) target.delete()
+                        check(temp.renameTo(target)) { "Could not save downloaded APK" }
+                        check(isValidApkFile(context, target)) { "Downloaded APK is incomplete or invalid — retrying" }
+                        target
+                    } finally {
+                        conn.disconnect()
                     }
                 }
-
-                if (info.sha256.isNotEmpty()) {
-                    val actual = digest.digest().joinToString("") { "%02x".format(it) }
-                    if (!actual.equals(info.sha256, ignoreCase = true)) {
-                        temp.delete()
-                        throw SecurityException("APK checksum mismatch — please retry")
-                    }
-                }
-
-                if (target.exists()) target.delete()
-                check(temp.renameTo(target)) { "Could not save downloaded APK" }
-                check(isValidApkFile(context, target)) { "Downloaded APK is incomplete or invalid — please retry" }
-                target
-            } finally {
-                conn.disconnect()
+                if (attemptResult.isSuccess) return@runCatching attemptResult.getOrThrow()
+                lastError = attemptResult.exceptionOrNull()
+                temp.delete()
+                target.delete()
+                if (lastError is kotlinx.coroutines.CancellationException) throw lastError
             }
+            throw (lastError ?: IllegalStateException("Download failed after 3 attempts"))
         }.onFailure {
             temp.delete()
             target.delete()
@@ -316,6 +330,7 @@ object AppUpdateManager {
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
                 setRequestProperty("Accept", accept)
+                setRequestProperty("Accept-Encoding", "identity")
                 setRequestProperty("Cache-Control", "no-store, no-cache")
                 setRequestProperty("Pragma", "no-cache")
                 setRequestProperty("User-Agent", "ClearRec-Android/${BuildConfig.VERSION_NAME}")

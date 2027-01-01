@@ -22,6 +22,8 @@ import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
+import android.media.MediaCodecList
+import android.media.MediaFormat
 import android.media.MediaRecorder
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -290,11 +292,27 @@ class RecordingService : Service(), SensorEventListener {
         }
         val baseShort = minOf(screenW, screenH).coerceAtLeast(480)
         val baseLong = maxOf(screenW, screenH).coerceAtLeast(640)
-        val scale = (resolution.shortSide.toFloat() / baseShort.toFloat()).coerceAtMost(1f)
-        val scaledShort = makeMultipleOf16((baseShort * scale).toInt())
-        val scaledLong = makeMultipleOf16((baseLong * scale).toInt())
-        captureWidth = if (targetLandscape) scaledLong else scaledShort
-        captureHeight = if (targetLandscape) scaledShort else scaledLong
+        val shortCap = resolution.shortSide.toFloat()
+        // Keep tall 20:9+ displays within standard 1080p/720p/1440p hardware decoder bounds
+        val longCap = when (resolution) {
+            ResolutionOption.P480 -> 960f
+            ResolutionOption.P720 -> 1600f
+            ResolutionOption.P1080 -> 1920f
+            ResolutionOption.P1440 -> 2560f
+        }
+        val scale = minOf(shortCap / baseShort.toFloat(), longCap / baseLong.toFloat(), 1f)
+        val desiredShort = floorMultipleOf16((baseShort * scale).toInt())
+        val desiredLong = floorMultipleOf16((baseLong * scale).toInt())
+        val rawW = if (targetLandscape) desiredLong else desiredShort
+        val rawH = if (targetLandscape) desiredShort else desiredLong
+        val mime = if (useHevc && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            MediaFormat.MIMETYPE_VIDEO_HEVC
+        } else {
+            MediaFormat.MIMETYPE_VIDEO_AVC
+        }
+        val (safeW, safeH) = resolveSupportedVideoSize(mime, rawW, rawH)
+        captureWidth = safeW
+        captureHeight = safeH
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         outputDisplayName = "${prefix}_${stamp}.mp4"
@@ -806,7 +824,48 @@ class RecordingService : Service(), SensorEventListener {
         }
     }
 
-    private fun makeMultipleOf16(v: Int): Int = ((v + 8) / 16 * 16).coerceAtLeast(320)
+    private fun floorMultipleOf16(v: Int): Int = ((v / 16) * 16).coerceAtLeast(320)
+
+    /**
+     * Scales down (preserving aspect ratio, mod-16 aligned) until both the hardware video encoder
+     * and hardware video decoder advertise support, avoiding NO_EXCEEDS_CAPABILITIES on playback.
+     */
+    private fun resolveSupportedVideoSize(mime: String, desiredW: Int, desiredH: Int): Pair<Int, Int> {
+        val codecList = runCatching { MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos }.getOrNull()
+            ?: return Pair(floorMultipleOf16(desiredW), floorMultipleOf16(desiredH))
+
+        fun isSoftwareCodec(name: String): Boolean =
+            name.startsWith("c2.android.", ignoreCase = true) ||
+                name.startsWith("OMX.google.", ignoreCase = true)
+
+        val encoders = codecList.filter { info ->
+            info.isEncoder && !isSoftwareCodec(info.name) &&
+                info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+        }
+        val decoders = codecList.filter { info ->
+            !info.isEncoder && !isSoftwareCodec(info.name) &&
+                info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+        }
+
+        fun supportedByCodecSet(infos: List<android.media.MediaCodecInfo>, w: Int, h: Int): Boolean {
+            if (infos.isEmpty()) return true
+            return infos.any { info ->
+                runCatching {
+                    info.getCapabilitiesForType(mime).videoCapabilities?.isSizeSupported(w, h) == true
+                }.getOrDefault(false)
+            }
+        }
+
+        val candidates = listOf(1.0f, 0.90f, 0.80f, 0.72f, 0.65f, 0.55f, 0.50f)
+        for (factor in candidates) {
+            val w = floorMultipleOf16((desiredW * factor).toInt())
+            val h = floorMultipleOf16((desiredH * factor).toInt())
+            if (supportedByCodecSet(encoders, w, h) && supportedByCodecSet(decoders, w, h)) {
+                return Pair(w, h)
+            }
+        }
+        return Pair(floorMultipleOf16(minOf(desiredW, 720)), floorMultipleOf16(minOf(desiredH, 1280)))
+    }
 
     private fun acquireWakeLock() {
         val pm = getSystemService(PowerManager::class.java)

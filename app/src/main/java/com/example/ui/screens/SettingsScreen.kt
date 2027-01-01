@@ -154,7 +154,6 @@ fun SettingsScreen(
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
 
-    var showLanguageDialog by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showPrefixDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
@@ -272,12 +271,12 @@ fun SettingsScreen(
                     onSelect = onSetThemeMode
                 )
                 SettingsDivider()
-                NavRow(
+                LanguageDropdownCard(
                     icon = Icons.Outlined.Language,
-                    title = stringResource(R.string.settings_language),
-                    value = "${currentLang.flagEmoji} ${currentLang.nativeName}",
-                    onClick = { showLanguageDialog = true },
-                    testTag = "open_language_picker"
+                    label = stringResource(R.string.settings_language),
+                    selectedTag = config.languageTag,
+                    onSelect = onSetLanguageTag,
+                    testTag = "dropdown_language"
                 )
             }
 
@@ -476,17 +475,6 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(24.dp))
         }
-    }
-
-    if (showLanguageDialog) {
-        LanguagePickerDialog(
-            currentTag = config.languageTag,
-            onSelect = {
-                onSetLanguageTag(it)
-                showLanguageDialog = false
-            },
-            onDismiss = { showLanguageDialog = false }
-        )
     }
 
     if (showPermissionsDialog) {
@@ -795,70 +783,149 @@ private fun LockedInfoRow(
 }
 
 @Composable
-private fun LanguagePickerDialog(
-    currentTag: String,
+private fun LanguageDropdownCard(
+    icon: ImageVector,
+    label: String,
+    selectedTag: String,
     onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
+    testTag: String? = null
 ) {
     val cs = MaterialTheme.colorScheme
     val extra = LocalClearRecColors.current
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLang = remember(selectedTag) {
+        SupportedLanguages.firstOrNull { it.tag == selectedTag } ?: SupportedLanguages.first()
+    }
     var query by remember { mutableStateOf("") }
     val filtered = remember(query) {
         if (query.isBlank()) SupportedLanguages
         else SupportedLanguages.filter {
-            it.nativeName.contains(query, true) || it.englishName.contains(query, true) || it.tag.contains(query, true)
+            it.nativeName.contains(query, true) ||
+                it.englishName.contains(query, true) ||
+                it.tag.contains(query, true)
         }
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = cs.onSurfaceVariant,
+            modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
+        )
+
         Surface(
+            onClick = { expanded = !expanded },
+            shape = RoundedCornerShape(10.dp),
+            color = cs.surfaceVariant.copy(alpha = if (extra.isDark) 0.72f else 0.70f),
+            border = BorderStroke(1.dp, if (expanded) cs.secondary.copy(alpha = 0.8f) else extra.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 560.dp)
-                .padding(16.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = cs.surface,
-            border = BorderStroke(1.dp, extra.borderSubtle)
+                .let { if (testTag != null) it.testTag(testTag) else it }
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.settings_search_lang)) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(icon, contentDescription = label, tint = cs.secondary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "${selectedLang.flagEmoji} ${selectedLang.nativeName}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cs.onSurface
                 )
-                Spacer(Modifier.height(10.dp))
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(filtered, key = { it.tag }) { lang ->
-                        val selected = lang.tag == currentTag
-                        Surface(
-                            onClick = { onSelect(lang.tag) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (selected) cs.secondaryContainer else cs.surface,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                Spacer(Modifier.width(8.dp))
+                RecommendationPill(
+                    text = selectedLang.tag.uppercase(),
+                    tone = BadgeTone.BALANCED,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = cs.onSurfaceVariant
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = if (extra.isDark) cs.background.copy(alpha = 0.65f) else Color.White,
+                border = BorderStroke(1.dp, extra.borderSubtle),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            ) {
+                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.settings_search_lang)) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        filtered.forEach { lang ->
+                            val isSelected = lang.tag == selectedTag
+                            Surface(
+                                onClick = {
+                                    onSelect(lang.tag)
+                                    query = ""
+                                    expanded = false
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) cs.secondaryContainer.copy(alpha = 0.55f) else Color.Transparent,
+                                border = if (isSelected) BorderStroke(1.dp, cs.secondary.copy(alpha = 0.5f)) else null,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(lang.flagEmoji, style = MaterialTheme.typography.titleLarge)
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(lang.nativeName, style = MaterialTheme.typography.titleMedium)
-                                    Text(lang.englishName, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
-                                }
-                                if (selected) {
-                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = cs.secondary)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(lang.flagEmoji, style = MaterialTheme.typography.titleLarge)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = lang.nativeName,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = cs.onSurface
+                                        )
+                                        Text(
+                                            text = lang.englishName,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = cs.onSurfaceVariant
+                                        )
+                                    }
+                                    if (isSelected) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            tint = cs.secondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

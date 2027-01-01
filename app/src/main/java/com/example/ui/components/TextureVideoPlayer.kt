@@ -61,7 +61,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.ui.PlayerView
 import com.example.R
 import com.example.data.FormatUtils
@@ -93,9 +96,28 @@ fun TextureVideoPlayer(
     var isDragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
     var errorText by remember(uri) { mutableStateOf<String?>(null) }
+    var useSoftwareFallback by remember(uri) { mutableStateOf(false) }
 
-    val exoPlayer = remember(uri) {
-        ExoPlayer.Builder(ctx.applicationContext).build().apply {
+    val exoPlayer = remember(uri, useSoftwareFallback) {
+        val renderersFactory = DefaultRenderersFactory(ctx.applicationContext).apply {
+            setEnableDecoderFallback(true)
+            if (useSoftwareFallback) {
+                setMediaCodecSelector(MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+                    val all = MediaCodecUtil.getDecoderInfos(
+                        mimeType,
+                        requiresSecureDecoder,
+                        requiresTunnelingDecoder
+                    )
+                    val software = all.filter { info ->
+                        info.softwareOnly ||
+                            info.name.startsWith("c2.android.", ignoreCase = true) ||
+                            info.name.startsWith("OMX.google.", ignoreCase = true)
+                    }
+                    software.ifEmpty { all }
+                })
+            }
+        }
+        ExoPlayer.Builder(ctx.applicationContext, renderersFactory).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
             playWhenReady = true
             prepare()
@@ -127,7 +149,21 @@ fun TextureVideoPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                errorText = error.localizedMessage ?: "Playback error (${error.errorCode})"
+                val msg = error.message.orEmpty()
+                val isDecoderCapError =
+                    error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
+                        error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+                        error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+                        msg.contains("NO_EXCEEDS_CAPABILITIES", ignoreCase = true) ||
+                        msg.contains("MediaCodecVideoRenderer", ignoreCase = true)
+                if (isDecoderCapError && !useSoftwareFallback) {
+                    isReady = false
+                    firstFrameRendered = false
+                    errorText = null
+                    useSoftwareFallback = true
+                } else {
+                    errorText = error.localizedMessage ?: "Playback error (${error.errorCode})"
+                }
             }
         }
         val lifecycleObserver = LifecycleEventObserver { _, event ->
