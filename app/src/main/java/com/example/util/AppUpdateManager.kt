@@ -272,13 +272,35 @@ object AppUpdateManager {
 
                 if (target.exists()) target.delete()
                 check(temp.renameTo(target)) { "Could not save downloaded APK" }
+                check(isValidApkFile(context, target)) { "Downloaded APK is incomplete or invalid — please retry" }
                 target
             } finally {
                 conn.disconnect()
             }
         }.onFailure {
             temp.delete()
+            target.delete()
         }
+    }
+
+    /** Ensures downloaded file is a real, parseable APK matching ClearRec's package name. */
+    private fun isValidApkFile(context: Context, apkFile: File): Boolean {
+        if (!apkFile.exists() || apkFile.length() < 1024L) return false
+        val hasZipMagic = runCatching {
+            apkFile.inputStream().use { ins ->
+                val header = ByteArray(4)
+                ins.read(header) == 4 &&
+                    header[0] == 0x50.toByte() &&
+                    header[1] == 0x4B.toByte() &&
+                    header[2] == 0x03.toByte() &&
+                    header[3] == 0x04.toByte()
+            }
+        }.getOrDefault(false)
+        if (!hasZipMagic) return false
+        val archiveInfo = runCatching {
+            context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+        }.getOrNull() ?: return false
+        return archiveInfo.packageName == context.packageName
     }
 
     /** Manually follows HTTP redirects up to MAX_REDIRECTS and validates every hop with isAllowedUrl(). */

@@ -6,6 +6,7 @@ import com.example.data.MediaMetadataRepository
 import com.example.data.MediaStoreRepository
 import com.example.data.SettingsDataStore
 import com.example.media.NativeMediaProcessor
+import com.example.update.UpdateCheckJobService
 
 class ClearRecApp : Application() {
     lateinit var settingsDataStore: SettingsDataStore
@@ -24,5 +25,6 @@ class ClearRecApp : Application() {
         val db = ClearRecDatabase.getInstance(this)
         metadataRepository = MediaMetadataRepository(db.mediaMetadataDao())
         mediaProcessor = NativeMediaProcessor(this, mediaStoreRepository)
+        UpdateCheckJobService.schedule(this)
     }
 }

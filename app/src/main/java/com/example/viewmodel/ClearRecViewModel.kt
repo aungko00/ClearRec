@@ -23,6 +23,7 @@ import com.example.data.ToolType
 import com.example.service.RecordingService
 import com.example.service.RecordingStateHolder
 import com.example.ui.theme.ThemeMode
+import com.example.update.UpdateNotificationHelper
 import com.example.util.AppUpdateManager
 import com.example.util.LocaleHelper
 import com.example.util.UpdateInfo
@@ -191,22 +192,41 @@ class ClearRecViewModel(application: Application) : AndroidViewModel(application
                     if (result.info.versionCode != skippedCode) {
                         _updateState.value = result
                         _autoPromptUpdate.value = true
+                        updateConfig { it.copy(lastNotifiedUpdateCode = result.info.versionCode) }
+                        UpdateNotificationHelper.cancel(app)
                     }
                 }
             } else {
                 _updateState.value = result
+                if (result is UpdateState.UpdateAvailable) {
+                    updateConfig { it.copy(lastNotifiedUpdateCode = result.info.versionCode) }
+                }
             }
+        }
+    }
+
+    fun openUpdateFromNotification() {
+        UpdateNotificationHelper.cancel(app)
+        _autoPromptUpdate.value = true
+        val current = _updateState.value
+        if (current !is UpdateState.UpdateAvailable &&
+            current !is UpdateState.Downloading &&
+            current !is UpdateState.ReadyToInstall
+        ) {
+            checkForUpdates(silent = false)
         }
     }
 
     fun skipUpdateVersion(versionCode: Int) {
         updateConfig { it.copy(skippedUpdateVersionCode = versionCode) }
+        UpdateNotificationHelper.cancel(app)
         _autoPromptUpdate.value = false
         _updateState.value = UpdateState.Idle
     }
 
     fun downloadAndInstallUpdate(info: UpdateInfo) {
         if (_updateState.value is UpdateState.Downloading) return
+        UpdateNotificationHelper.cancel(app)
         updateJob?.cancel()
         _updateState.value = UpdateState.Downloading(
             info = info,

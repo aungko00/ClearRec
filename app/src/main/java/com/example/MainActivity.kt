@@ -16,6 +16,7 @@ import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import com.example.data.AudioSourceMode
 import com.example.ui.ClearRecRoot
+import com.example.update.UpdateNotificationHelper
 import com.example.viewmodel.ClearRecViewModel
 
 class MainActivity : ComponentActivity() {
@@ -68,17 +69,25 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        if (intent?.getBooleanExtra("auto_trigger_record", false) == true) {
-            intent.removeExtra("auto_trigger_record")
-            prepareAndStartCapture()
-        }
+        handleLaunchIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
+    private fun handleLaunchIntent(intent: Intent?) {
+        if (intent == null) return
         if (intent.getBooleanExtra("auto_trigger_record", false)) {
             intent.removeExtra("auto_trigger_record")
             prepareAndStartCapture()
+        }
+        if (intent.getBooleanExtra(UpdateNotificationHelper.EXTRA_OPEN_UPDATE_DIALOG, false)) {
+            intent.removeExtra(UpdateNotificationHelper.EXTRA_OPEN_UPDATE_DIALOG)
+            UpdateNotificationHelper.cancel(this)
+            viewModel.openUpdateFromNotification()
         }
     }
 

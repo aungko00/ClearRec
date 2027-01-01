@@ -6,4 +6,5 @@
     <color name="notif_btn_stroke">#42FFFFFF</color>
     <color name="notif_badge_live_text">#FF6B7A</color>
     <color name="notif_badge_paused_text">#FCD34D</color>
+    <color name="notif_badge_update_text">#34D399</color>
 </resources>

@@ -293,4 +293,12 @@
     <string name="update_sig_mismatch_title">Signing Key Conflict</string>
     <string name="update_sig_mismatch_desc">This update was signed with a different key than the installed app. Uninstall the old version once and install this APK — future updates will then install directly in-place.</string>
     <string name="update_open_app_info">App Info</string>
+    <string name="notif_update_channel_name">App Updates</string>
+    <string name="notif_update_title">ClearRec Update</string>
+    <string name="notif_update_badge">NEW</string>
+    <string name="notif_update_btn_short">Update</string>
+    <string name="notif_update_now">Update Now</string>
+    <string name="notif_update_skip">Skip</string>
+    <string name="notif_update_later">Later</string>
+    <string name="notif_update_desc_fallback">A new ClearRec version is ready to install.</string>
 </resources>

@@ -41,6 +41,7 @@ class SettingsDataStore(private val context: Context) {
         val LANGUAGE_TAG = stringPreferencesKey("language_tag")
         val ACTIVE_PRESET = stringPreferencesKey("active_preset_name")
         val SKIPPED_UPDATE_CODE = intPreferencesKey("skipped_update_version_code")
+        val LAST_NOTIFIED_UPDATE_CODE = intPreferencesKey("last_notified_update_version_code")
     }
 
     val configFlow: Flow<RecordingConfig> = context.clearRecDataStore.data.map { prefs ->
@@ -74,6 +75,7 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.LANGUAGE_TAG] = next.languageTag
             prefs[Keys.ACTIVE_PRESET] = next.activePresetName
             prefs[Keys.SKIPPED_UPDATE_CODE] = next.skippedUpdateVersionCode
+            prefs[Keys.LAST_NOTIFIED_UPDATE_CODE] = next.lastNotifiedUpdateCode
         }
     }
 
@@ -103,7 +105,8 @@ class SettingsDataStore(private val context: Context) {
             themeMode = resolvedTheme,
             languageTag = prefs[Keys.LANGUAGE_TAG] ?: "system",
             activePresetName = prefs[Keys.ACTIVE_PRESET] ?: "",
-            skippedUpdateVersionCode = prefs[Keys.SKIPPED_UPDATE_CODE] ?: 0
+            skippedUpdateVersionCode = prefs[Keys.SKIPPED_UPDATE_CODE] ?: 0,
+            lastNotifiedUpdateCode = prefs[Keys.LAST_NOTIFIED_UPDATE_CODE] ?: 0
         )
     }
 

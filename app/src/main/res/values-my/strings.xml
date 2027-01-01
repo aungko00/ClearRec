@@ -285,4 +285,12 @@
     <string name="update_sig_mismatch_title">Signing Key မတူညီပါ</string>
     <string name="update_sig_mismatch_desc">လက်ရှိဖုန်းထဲက App နဲ့ အသစ်ဒေါင်းလုဒ်ဆွဲထားတဲ့ APK ရဲ့ Signing Key မတူလို့ တိုက်ရိုက် Update တင်မရပါ။ အဟောင်းကို တစ်ကြိမ် Uninstall လုပ်ပြီး ဒီအသစ်ကို Install တင်လိုက်ရင် နောက်နောင် Update အားလုံး တိုက်ရိုက်တင်လို့ရပါမယ်။</string>
     <string name="update_open_app_info">App Info</string>
+    <string name="notif_update_channel_name">App Update အသိပေးချက်</string>
+    <string name="notif_update_title">ClearRec Update</string>
+    <string name="notif_update_badge">အသစ်</string>
+    <string name="notif_update_btn_short">တင်မည်</string>
+    <string name="notif_update_now">ယခု Update တင်မည်</string>
+    <string name="notif_update_skip">ကျော်မည်</string>
+    <string name="notif_update_later">နောက်မှ</string>
+    <string name="notif_update_desc_fallback">ClearRec ဗားရှင်းအသစ်ကို တင်ရန် အသင့်ဖြစ်ပါပြီ။</string>
 </resources>

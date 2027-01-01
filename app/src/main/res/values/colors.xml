@@ -13,4 +13,5 @@
     <color name="notif_btn_stroke">#300E141E</color>
     <color name="notif_badge_live_text">#D62839</color>
     <color name="notif_badge_paused_text">#B45309</color>
+    <color name="notif_badge_update_text">#047857</color>
 </resources>

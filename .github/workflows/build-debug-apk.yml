@@ -141,7 +141,7 @@ jobs:
           echo "Building ClearRec v${APP_VERSION_NAME} (versionCode ${APP_VERSION_CODE})"
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Collect, Sign (v1+v2+v3) & Verify ClearRec APK
+      - name: Collect, Zipalign, Sign (v1+v2+v3) & Verify ClearRec APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -155,32 +155,62 @@ jobs:
             echo "ERROR: No debug APK found under app/build/outputs/apk/debug!"
             exit 1
           fi
+          ALIGNED_APK="dist/ClearRec-aligned.apk"
           OUT_APK="dist/ClearRec-v${APP_VERSION_NAME}.apk"
-          cp "$APK_FILE" "$OUT_APK"
 
+          ZIPALIGN=$(find "${ANDROID_HOME}/build-tools" -name zipalign | sort -V | tail -n 1)
           APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)
-          if [ "${USE_SECRET_SIGNING}" = "true" ] && [ -n "$APKSIGNER" ]; then
-            echo "Signing APK with secret keystore (v1+v2+v3)..."
-            "$APKSIGNER" sign \
-              --ks "${SECRET_KS_PATH}" \
-              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
-              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
-              --key-pass "pass:${ANDROID_KEY_PASSWORD}" \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              "$OUT_APK"
+          if [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
+            echo "ERROR: zipalign or apksigner not found under ${ANDROID_HOME}/build-tools!"
+            exit 1
           fi
 
-          # Verify APK ZIP container integrity (prevents corrupt archive errors)
+          # Strip any prior signature entries and align uncompressed resources.arsc / native libs
+          cp "$APK_FILE" dist/ClearRec-raw.apk
+          zip -q -d dist/ClearRec-raw.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" || true
+          "$ZIPALIGN" -f -p 4 dist/ClearRec-raw.apk "$ALIGNED_APK"
+          rm -f dist/ClearRec-raw.apk
+
+          # Always sign with v1 + v2 + v3 (matches ME Translator's reliable install across Android 7-17 / MIUI)
+          if [ "${USE_SECRET_SIGNING}" = "true" ]; then
+            SIGN_KS="${SECRET_KS_PATH}"
+            SIGN_STORE_PASS="${ANDROID_KEYSTORE_PASSWORD}"
+            SIGN_ALIAS="${ANDROID_KEY_ALIAS}"
+            SIGN_KEY_PASS="${ANDROID_KEY_PASSWORD}"
+            echo "Signing APK with GitHub Secrets keystore (v1+v2+v3)..."
+          else
+            SIGN_KS="signing/clearrec.keystore"
+            SIGN_STORE_PASS="android"
+            SIGN_ALIAS="androiddebugkey"
+            SIGN_KEY_PASS="android"
+            echo "Signing APK with persistent signing/clearrec.keystore (v1+v2+v3)..."
+          fi
+
+          "$APKSIGNER" sign \
+            --ks "$SIGN_KS" \
+            --ks-pass "pass:${SIGN_STORE_PASS}" \
+            --ks-key-alias "$SIGN_ALIAS" \
+            --key-pass "pass:${SIGN_KEY_PASS}" \
+            --min-sdk-version 24 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$OUT_APK" \
+            "$ALIGNED_APK"
+          rm -f "$ALIGNED_APK"
+
+          # Hard verification: ZIP integrity + alignment + v2/v3 signatures
           unzip -t "$OUT_APK" > /dev/null
           echo "APK ZIP integrity verified!"
+          "$ZIPALIGN" -c 4 "$OUT_APK"
+          echo "APK 4-byte/page alignment verified!"
 
-          if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose --print-certs "$OUT_APK"
-          fi
+          VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs --min-sdk-version 24 "$OUT_APK")
+          echo "$VERIFY_OUT"
+          echo "$VERIFY_OUT" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
+          echo "$VERIFY_OUT" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
+          echo "Confirmed APK v2 + v3 signatures are valid!"
 
-          cp "$OUT_APK" dist/ClearRec-debug.apk
           SHA256=$(sha256sum "$OUT_APK" | awk '{print $1}')
           SIZE_BYTES=$(stat -c%s "$OUT_APK")
           export SHA256 SIZE_BYTES OUT_APK
@@ -207,20 +237,19 @@ jobs:
           cat dist/version.json
           {
             echo "## ClearRec ${TAG_NAME} (versionCode ${APP_VERSION_CODE})"
-            echo "### Direct APK Download (NO ZIP extraction needed!)"
+            echo "### Download Direct APK (NO ZIP needed!)"
             echo "**https://github.com/${GITHUB_REPOSITORY}/releases/latest**"
-            echo "- File: \`ClearRec-v${APP_VERSION_NAME}.apk\` ($(du -h "$OUT_APK" | cut -f1))"
+            echo "- Direct File: \`ClearRec-v${APP_VERSION_NAME}.apk\` ($(du -h "$OUT_APK" | cut -f1))"
             echo "- SHA-256: \`${SHA256}\`"
-            echo "- Verified with \`unzip -t\` & \`apksigner verify\`"
+            echo "- Signed: \`v1+v2+v3\` (zipaligned & verified with \`unzip -t\`, \`zipalign -c 4\`, \`apksigner verify\`)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload Verified APK Artifact
+      - name: Upload Build Metadata Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClearRec-v${{ env.APP_VERSION_NAME }}-APK
-          path: |
-            dist/ClearRec-v${{ env.APP_VERSION_NAME }}.apk
-            dist/version.json
+          name: ClearRec-v${{ env.APP_VERSION_NAME }}-metadata
+          path: dist/version.json
+          compression-level: 0
           if-no-files-found: error
           retention-days: 30
 
@@ -234,7 +263,7 @@ jobs:
           APK_PATH="dist/ClearRec-v${APP_VERSION_NAME}.apk"
           NOTES="${WHATS_NEW}
 
-          (versionCode ${APP_VERSION_CODE}, commit ${GITHUB_SHA::7}) — download \`ClearRec-v${APP_VERSION_NAME}.apk\` directly, no ZIP needed."
+          (versionCode ${APP_VERSION_CODE}, commit ${GITHUB_SHA::7}) — Download \`ClearRec-v${APP_VERSION_NAME}.apk\` directly from Assets below (no ZIP extraction needed)."
           for attempt in 1 2 3 4 5; do
             echo "Release publish attempt ${attempt}/5 for ${TAG_NAME}..."
             if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
@@ -245,6 +274,7 @@ jobs:
               fi
             else
               if gh release create "${TAG_NAME}" "$APK_PATH" dist/version.json \
+                   --target "${GITHUB_SHA}" \
                    --title "ClearRec ${TAG_NAME}" --notes "$NOTES" --latest; then
                 echo "Created release ${TAG_NAME} successfully!"
                 exit 0

@@ -96,7 +96,8 @@ data class RecordingConfig(
     val themeMode: ThemeMode = ThemeMode.LIGHT,
     val languageTag: String = "system",
     val activePresetName: String = "",
-    val skippedUpdateVersionCode: Int = 0
+    val skippedUpdateVersionCode: Int = 0,
+    val lastNotifiedUpdateCode: Int = 0
 )
 
 data class MediaItem(

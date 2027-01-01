@@ -401,6 +401,7 @@ fun ClearRecRoot(
             }
             }
             if (!showGate && autoPromptUpdate && (
+                updateState is UpdateState.Checking ||
                 updateState is UpdateState.UpdateAvailable ||
                 updateState is UpdateState.Downloading ||
                 updateState is UpdateState.ReadyToInstall ||
