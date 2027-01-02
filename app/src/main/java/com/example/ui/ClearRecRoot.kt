@@ -118,7 +118,7 @@ fun ClearRecRoot(
     }
 
     var currentTab by rememberSaveable { mutableIntStateOf(0) }
-    var visitedTabs by remember { mutableStateOf(setOf(0)) }
+    var visitedTabs by remember { mutableStateOf(setOf(0, currentTab)) }
     val selectTab: (Int) -> Unit = remember {
         { idx ->
             if (idx !in visitedTabs) {
@@ -211,11 +211,14 @@ fun ClearRecRoot(
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useRail = maxWidth >= 600.dp
 
+                val tabsToCompose = remember(visitedTabs, currentTab) {
+                    if (currentTab in visitedTabs) visitedTabs else visitedTabs + currentTab
+                }
                 val contentBlock: @Composable (Modifier) -> Unit = { mod ->
                     Layout(
                         modifier = mod,
                         content = {
-                            visitedTabs.forEach { tabIdx ->
+                            tabsToCompose.forEach { tabIdx ->
                                 key(tabIdx) {
                                     Box(modifier = Modifier.layoutId(tabIdx)) {
                                         val isActive = tabIdx == currentTab

@@ -51,6 +51,7 @@ import com.example.data.MediaStoreRepository
 import com.example.data.OrientationMode
 import com.example.data.RecordingSessionState
 import com.example.data.ResolutionOption
+import com.example.media.VideoWatermarkProcessor
 import com.example.util.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -151,6 +152,7 @@ class RecordingService : Service(), SensorEventListener {
     private var captureWidth = 1080
     private var captureHeight = 1920
     private var captureDpi = 420
+    private var activeFps = 60
     private var isStopping = false
 
     private val screenOffReceiver = object : BroadcastReceiver() {
@@ -261,6 +263,7 @@ class RecordingService : Service(), SensorEventListener {
             ResolutionOption.valueOf(intent.getStringExtra(EXTRA_RESOLUTION) ?: ResolutionOption.P1080.name)
         }.getOrDefault(ResolutionOption.P1080)
         val fps = intent.getIntExtra(EXTRA_FPS, 60).coerceIn(24, 120)
+        activeFps = fps
         val bitrateMbps = intent.getIntExtra(EXTRA_BITRATE_MBPS, 12).coerceIn(2, 40)
         val useHevc = intent.getBooleanExtra(EXTRA_USE_HEVC, false)
         val orientation = runCatching {
@@ -409,9 +412,9 @@ class RecordingService : Service(), SensorEventListener {
                     }.also { it.show(facecamShape) }
                 }
             }
-            if (canOverlay) {
-                watermarkManager = WatermarkOverlayManager(uiContext).also { it.show(watermarkText) }
-            }
+            // Watermark is hidden from screen during recording and stamped low bottom-right when saving.
+            watermarkManager?.hide()
+            watermarkManager = null
             // Brush stays ready as a button on the Floating Pill & Live Card when enabled; tapping opens canvas.
 
             elapsedMs = 0L
@@ -457,10 +460,6 @@ class RecordingService : Service(), SensorEventListener {
                 }
                 val text = FormatUtils.formatDuration(elapsedMs)
                 floatingManager?.updateStatus(text, isPaused)
-                if (Settings.canDrawOverlays(this@RecordingService)) {
-                    watermarkManager?.reassert()
-                        ?: run { watermarkManager = WatermarkOverlayManager(uiContext).also { it.show(watermarkText) } }
-                }
                 notificationManager.notify(NOTIF_ID, buildNotification(isPaused, text))
                 syncRecordingState()
             }
@@ -530,11 +529,9 @@ class RecordingService : Service(), SensorEventListener {
             floatingManager?.hide()
         }
 
-        // Watermark is always locked ON whenever overlay permission is granted
-        if (canOverlay) {
-            val wm = watermarkManager ?: WatermarkOverlayManager(uiContext).also { watermarkManager = it }
-            wm.show(watermarkText)
-        }
+        // Keep watermark hidden on screen while recording; it is burned into the saved MP4 after stopping.
+        watermarkManager?.hide()
+        watermarkManager = null
 
         // Strictly sync Shake-to-Stop sensor listener
         syncShakeListener()
@@ -708,14 +705,33 @@ class RecordingService : Service(), SensorEventListener {
         val savedUri = outputUri
         val savedName = outputDisplayName
         val finalDuration = elapsedMs
+        val wmLabel = watermarkText.ifBlank { "ClearRec" }
+        val targetBitrate = videoBitrateBps
+        val targetFps = activeFps
         cleanupResources(saveOutput = true)
 
-        RecordingStateHolder.notifyMediaChanged()
-        RecordingStateHolder.updateState(
-            RecordingSessionState.Completed(savedUri, savedName, finalDuration)
-        )
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        scope.launch {
+            if (savedUri != null && watermarkEnabled && finalDuration > 0L) {
+                // Stamp crisp low bottom-right ClearRec watermark onto saved video while keeping audio lossless.
+                // Falls back gracefully to original MP4 if any hardware codec issue occurs.
+                runCatching {
+                    VideoWatermarkProcessor.burnWatermarkInPlace(
+                        context = applicationContext,
+                        videoUri = savedUri,
+                        label = wmLabel,
+                        bitrateBps = targetBitrate,
+                        fps = targetFps
+                    )
+                }
+                mediaStoreRepo.finalizePending(savedUri)
+            }
+            RecordingStateHolder.notifyMediaChanged()
+            RecordingStateHolder.updateState(
+                RecordingSessionState.Completed(savedUri, savedName, finalDuration)
+            )
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
     }
 
     private fun cleanupResources(saveOutput: Boolean) {
@@ -979,7 +995,6 @@ class RecordingService : Service(), SensorEventListener {
         if (RecordingStateHolder.isRecordingActive && Settings.canDrawOverlays(this)) {
             mainHandler.post {
                 floatingManager?.onOrientationChanged()
-                watermarkManager?.reassert()
             }
         }
     }

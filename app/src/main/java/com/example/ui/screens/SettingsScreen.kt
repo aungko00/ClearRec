@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.HighQuality
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Memory
@@ -86,7 +87,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -181,6 +186,7 @@ fun SettingsScreen(
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showPrefixDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
 
     // Memoized localized Low / Mid / High phone recommendation options (rebuilt only when language changes)
     val resolutionOptions = remember(ctx) {
@@ -527,6 +533,18 @@ fun SettingsScreen(
                 }
             }
 
+            Spacer(Modifier.height(18.dp))
+            SectionLabel(stringResource(R.string.settings_section_about))
+            SettingsCard {
+                NavRow(
+                    icon = Icons.Outlined.Info,
+                    title = stringResource(R.string.settings_about_title),
+                    value = "v${BuildConfig.VERSION_NAME}",
+                    onClick = { showAboutDialog = true },
+                    testTag = "open_about_dialog"
+                )
+            }
+
             Spacer(Modifier.height(24.dp))
             }
         }
@@ -577,6 +595,17 @@ fun SettingsScreen(
                 if (updateState !is UpdateState.UpdateAvailable) {
                     onResetUpdateState()
                 }
+            }
+        )
+    }
+
+    if (showAboutDialog) {
+        AboutAppDialog(
+            onDismiss = { showAboutDialog = false },
+            onOpenGitHub = {
+                val repo = BuildConfig.GITHUB_REPO.ifBlank { "aungko00/ClearRec" }
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$repo"))
+                ctx.safeStartActivity(intent)
             }
         )
     }
@@ -1139,4 +1168,109 @@ private fun SimpleTextEditDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.studio_cancel)) }
         }
     )
+}
+
+@Composable
+private fun AboutAppDialog(
+    onDismiss: () -> Unit,
+    onOpenGitHub: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    val extra = LocalClearRecColors.current
+    val repo = BuildConfig.GITHUB_REPO.ifBlank { "aungko00/ClearRec" }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = cs.surface,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(R.drawable.clearrec_icon_fg_1798633336756),
+                    contentDescription = stringResource(R.string.app_name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = cs.onSurface
+                    )
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = cs.primary
+                    )
+                }
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.about_tagline),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = cs.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.about_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.onSurface.copy(alpha = 0.84f)
+                )
+                HorizontalDivider(color = extra.borderSubtle.copy(alpha = 0.7f))
+                AboutMetaRow(
+                    label = stringResource(R.string.about_version_label),
+                    value = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
+                )
+                AboutMetaRow(
+                    label = stringResource(R.string.about_storage_label),
+                    value = stringResource(R.string.about_storage_value)
+                )
+                AboutMetaRow(
+                    label = stringResource(R.string.about_privacy_label),
+                    value = stringResource(R.string.about_privacy_value)
+                )
+                AboutMetaRow(
+                    label = stringResource(R.string.about_watermark_label),
+                    value = stringResource(R.string.about_watermark_value)
+                )
+                AboutMetaRow(
+                    label = stringResource(R.string.about_source_label),
+                    value = "github.com/$repo"
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.close))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onOpenGitHub) {
+                Text(stringResource(R.string.about_open_github), color = cs.primary)
+            }
+        }
+    )
+}
+
+@Composable
+private fun AboutMetaRow(label: String, value: String) {
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = cs.primary
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = cs.onSurface
+        )
+    }
 }

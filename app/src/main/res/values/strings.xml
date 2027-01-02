@@ -315,4 +315,19 @@
     <string name="exit_dialog_message">Are you sure you want to leave the app?</string>
     <string name="exit_dialog_cancel">Stay</string>
     <string name="exit_dialog_confirm">Exit</string>
+
+    <!-- About Section -->
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_title">About ClearRec</string>
+    <string name="about_tagline">Clean, fast, ad-free screen recording &amp; editing studio.</string>
+    <string name="about_description">ClearRec records smooth portrait and landscape screen videos with optional mic, internal audio, brush, facecam, and instant screenshot capture. All recordings, built-in editing tools, and the private 30-day Trash vault run directly on your device with no account required.</string>
+    <string name="about_version_label">Version</string>
+    <string name="about_storage_label">Storage</string>
+    <string name="about_storage_value">Movies/ClearRec · Private Trash Vault</string>
+    <string name="about_privacy_label">Privacy</string>
+    <string name="about_privacy_value">100% On-device · No login or tracking</string>
+    <string name="about_watermark_label">Watermark</string>
+    <string name="about_watermark_value">Hidden while recording · Added after saving</string>
+    <string name="about_source_label">Source &amp; Releases</string>
+    <string name="about_open_github">Open GitHub</string>
 </resources>

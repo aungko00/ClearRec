@@ -307,4 +307,19 @@
     <string name="exit_dialog_message">App ကနေ ထွက်မှာ သေချာပါသလား?</string>
     <string name="exit_dialog_cancel">မထွက်ပါ</string>
     <string name="exit_dialog_confirm">ထွက်မည်</string>
+
+    <!-- About Section -->
+    <string name="settings_section_about">အကြောင်းအရာ</string>
+    <string name="settings_about_title">ClearRec အကြောင်း</string>
+    <string name="about_tagline">ကြော်ငြာမပါ၊ ပေါ့ပါးမြန်ဆန်သော Screen Recorder နှင့် Video Edit စတူဒီယို။</string>
+    <string name="about_description">ClearRec သည် မိုက်အသံ၊ ဖုန်းအတွင်းအသံ၊ Brush၊ Facecam နှင့် Screenshot တို့ဖြင့် Portrait / Landscape ဗီဒီယိုများကို ကြည်လင်ချောမွေ့စွာ မှတ်တမ်းတင်နိုင်ပါသည်။ ဗီဒီယိုများ၊ Edit tools များနှင့် ရက် 30 သီးသန့် Trash vault တို့သည် အကောင့်မလိုဘဲ ဖုန်းထဲတွင်သာ လုံခြုံစွာ အလုပ်လုပ်ပါသည်။</string>
+    <string name="about_version_label">ဗားရှင်း</string>
+    <string name="about_storage_label">သိမ်းဆည်းမှု</string>
+    <string name="about_storage_value">Movies/ClearRec · သီးသန့် Trash Vault</string>
+    <string name="about_privacy_label">ကိုယ်ရေးလုံခြုံမှု</string>
+    <string name="about_privacy_value">ဖုန်းထဲတွင်သာ 100% · အကောင့်မလိုပါ</string>
+    <string name="about_watermark_label">ရေစာ (Watermark)</string>
+    <string name="about_watermark_value">Record နေချိန်ဖျောက် · ပြီးမှထည့်သွင်း</string>
+    <string name="about_source_label">Source &amp; Releases</string>
+    <string name="about_open_github">GitHub ဖွင့်မည်</string>
 </resources>

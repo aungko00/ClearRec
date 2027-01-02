@@ -89,10 +89,19 @@ class FloatingControlManager(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             overlayType,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                } else {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
             x = (14 * density).toInt()
             y = (280 * density).toInt()
         }
@@ -134,14 +143,40 @@ class FloatingControlManager(
     }
 
     private fun getLiveScreenBounds(): Pair<Int, Int> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val b = windowManager.currentWindowMetrics.bounds
-            Pair(b.width(), b.height())
-        } else {
-            val dm = android.util.DisplayMetrics()
+        val dm = android.util.DisplayMetrics()
+        val displayManager = context.getSystemService(android.hardware.display.DisplayManager::class.java)
+        val defaultDisplay = displayManager?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        var rawW = 0
+        var rawH = 0
+        val rotation = defaultDisplay?.rotation ?: android.view.Surface.ROTATION_0
+
+        if (defaultDisplay != null) {
             @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.getRealMetrics(dm)
-            Pair(dm.widthPixels, dm.heightPixels)
+            defaultDisplay.getRealMetrics(dm)
+            rawW = dm.widthPixels
+            rawH = dm.heightPixels
+        }
+        if (rawW <= 0 || rawH <= 0) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val b = windowManager.maximumWindowMetrics.bounds
+                rawW = b.width()
+                rawH = b.height()
+            } else {
+                val resDm = context.resources.displayMetrics
+                rawW = resDm.widthPixels
+                rawH = resDm.heightPixels
+            }
+        }
+
+        // Enforce exact rotation polarity so Landscape never receives stale portrait width on HyperOS/Android 12+
+        val isLandscapeRotation = rotation == android.view.Surface.ROTATION_90 ||
+            rotation == android.view.Surface.ROTATION_270
+        val longSide = maxOf(rawW, rawH).coerceAtLeast(1)
+        val shortSide = minOf(rawW, rawH).coerceAtLeast(1)
+        return if (isLandscapeRotation) {
+            Pair(longSide, shortSide)
+        } else {
+            Pair(shortSide, longSide)
         }
     }
 

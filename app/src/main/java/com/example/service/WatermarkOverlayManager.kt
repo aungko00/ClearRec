@@ -108,8 +108,8 @@ class WatermarkOverlayManager(private val context: Context) {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.END
-            x = dp(14)
-            y = dp(74)
+            x = dp(12)
+            y = dp(14)
         }
 
         runCatching {
